@@ -81,6 +81,9 @@ protected:
 	// 岩の生成位置のソケット名
 	UPROPERTY(EditAnywhere, Category = "Attack|Rock")
 	FName RockSocketName = TEXT("RockSpawnSocket");
+	// 岩の発射速度
+	UPROPERTY(EditAnywhere, Category = "Attack|Rock")
+	float RockLaunchSpeed = 3000.0f;
 	
 	/* スペシャル攻撃の時に使う */
 	// 両手のソケットの中心の座標を取得する関数
