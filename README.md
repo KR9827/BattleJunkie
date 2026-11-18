@@ -1,1 +1,1 @@
-# BattleJunkieSimulator
+# BattleJunkie
