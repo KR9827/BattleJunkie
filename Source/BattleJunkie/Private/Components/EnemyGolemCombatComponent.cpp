@@ -533,7 +533,7 @@ void UEnemyGolemCombatComponent::SpawnRock()
 	LaunchDirection.Normalize();
 	
 	// 仮の発射速度
-	const FVector LaunchVelocity = LaunchDirection * 1500.0f;
+	const FVector LaunchVelocity = LaunchDirection * RockLaunchSpeed;
 	
 	// 生成時の設定
 	FActorSpawnParameters Params;
