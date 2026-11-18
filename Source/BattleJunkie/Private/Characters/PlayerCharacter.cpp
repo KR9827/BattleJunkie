@@ -1,0 +1,171 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "Characters/PlayerCharacter.h"
+#include "Components/PlayerCombatComponent.h"
+#include "EnhancedInputComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "MotionWarpingComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+
+APlayerCharacter::APlayerCharacter()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	
+	// CombatComponentの生成
+	PlayerCombatComponent = CreateDefaultSubobject<UPlayerCombatComponent>(TEXT("PlayerCombatComponent"));
+	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>(TEXT("MotionWarpingComponent"));
+	
+	/* スプリングアームの設定 */
+	// スプリングアームを作成
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	// キャラクターのルートにアームの根本をくっつける
+	CameraBoom->SetupAttachment(RootComponent);
+	// コントローラーの向きに合わせる
+	CameraBoom->bUsePawnControlRotation = true;
+	
+	/* カメラの設定 */
+	// カメラを作成
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	// カメラをスプリングアームの先端に付ける
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	// カメラの位置は動かさない
+	FollowCamera->bUsePawnControlRotation = false;
+	
+	/* カメラとプレイヤーの向きを分ける */
+	// カメラの向きに合わせてプレイヤーの向きを動かさないようにする
+	bUseControllerRotationYaw = false;
+	// キャラクターが移動する方向に自動で向きを変える
+	if (GetCharacterMovement())
+	{
+		GetCharacterMovement()->bOrientRotationToMovement = true;
+	}
+}
+
+void APlayerCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	
+}
+
+UBaseCombatComponent* APlayerCharacter::GetCombatComponent() const
+{
+	return PlayerCombatComponent;
+}
+
+void APlayerCharacter::ChangePlayerState(EPlayerState NewState)
+{
+	if (CurrentPlayerState == NewState) return;
+	
+	CurrentPlayerState = NewState;
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("Player State Change：%s"), *UEnum::GetValueAsString(NewState)));
+}
+
+void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	
+	// InputComponentをEnhancedInputComponentにキャストする
+	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{	
+		// MoveActionがセットされてたらMove関数を紐づける
+		if (MoveAction)
+		{
+			EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Move);
+		}
+		
+		// LookActionがセットされてたらLook関数を紐づける
+		if (LookAction)
+		{
+			EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Look);
+		}
+		
+		// ドッジが押された瞬間にOnDodgeを呼ぶ
+		if (DodgeAction)
+		{
+			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Started, this, &APlayerCharacter::OnDodge);
+		}
+		
+		// 弱攻撃が押された瞬間にOnLightAttackを呼ぶ
+		if (LightAttackAction)
+		{
+			EnhancedInputComponent->BindAction(LightAttackAction, ETriggerEvent::Started, this, &APlayerCharacter::OnLightAttack);
+		}
+		
+		// 強攻撃が押された瞬間にOnHeavyAttackを呼ぶ
+		if (HeavyAttackAction)
+		{
+			EnhancedInputComponent->BindAction(HeavyAttackAction, ETriggerEvent::Started, this, &APlayerCharacter::OnHeavyAttack);
+		}
+	}
+}
+
+void APlayerCharacter::Move(const FInputActionValue& Value)
+{	
+	// 入力をX、Yの2次元ベクトルで受け取る
+	FVector2D MovementVector = Value.Get<FVector2D>();
+	
+	if (Controller)
+	{
+		// カメラの現在の向きを取得
+		const FRotator Rotation = Controller->GetControlRotation();
+		// 地面と平行に動かすために左右回転だけにする
+		const FRotator YawRotation(0, Rotation.Yaw, 0);
+	
+		// カメラの向きを基準に、前と右を計算
+		const FVector ForwardDirection = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
+		const FVector RightDirection = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y);
+		
+		// 変数に入力方向を入れる
+		MoveInput = (ForwardDirection * MovementVector.Y) + (RightDirection * MovementVector.X);
+		MoveInput.Z = 0.0f;
+		MoveInput.Normalize();
+		
+		// Idle状態以外は動かない
+    	if (CurrentPlayerState != EPlayerState::Idle) return;
+		
+		// キャラの移動
+		AddMovementInput(ForwardDirection, MovementVector.Y);
+		AddMovementInput(RightDirection, MovementVector.X);
+	}
+	
+}
+
+void APlayerCharacter::Look(const FInputActionValue& Value)
+{
+	// マウスの移動量を受け取る
+	FVector2D LookAxisVector = Value.Get<FVector2D>();
+	
+	if (Controller)
+	{
+		// コントローラーに回転の入力を直接流し込む
+		AddControllerYawInput(LookAxisVector.X * CameraRotationSpeed);
+		AddControllerPitchInput(LookAxisVector.Y * -CameraRotationSpeed);
+	}
+}
+
+void APlayerCharacter::OnDodge()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->PerformDodge();
+	}
+}
+
+void APlayerCharacter::OnLightAttack()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->PerformLightAttack();
+	}
+}
+
+void APlayerCharacter::OnHeavyAttack()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->PerformHeavyAttack();
+	}
+}

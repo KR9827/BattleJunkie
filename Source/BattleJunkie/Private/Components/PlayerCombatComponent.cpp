@@ -1,0 +1,475 @@
+#include "Components/PlayerCombatComponent.h"
+#include "Characters/PlayerCharacter.h"
+#include "GameFramework/Character.h"
+#include "DataAsset/PlayerComboDataAsset.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+UPlayerCombatComponent::UPlayerCombatComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UPlayerCombatComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	PlayerChar = Cast<APlayerCharacter>(OwnerChar);
+	
+	// プレイヤーから武器のメッシュを取得しておく
+	TArray<UStaticMeshComponent*> StaticMeshComponents;	
+	PlayerChar->GetComponents<UStaticMeshComponent>(StaticMeshComponents);
+	if (StaticMeshComponents.IsEmpty()) return;
+	for (UStaticMeshComponent* MeshComp : StaticMeshComponents)
+	{
+		if (MeshComp->ComponentHasTag("RightWeapon"))
+		{
+			RightWeaponMesh = MeshComp;
+		}
+		else if (MeshComp->ComponentHasTag("LeftWeapon"))
+		{
+			LeftWeaponMesh = MeshComp;
+		}
+	}
+}
+
+void UPlayerCombatComponent::TickComponent(float DeltaTime, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	
+	// ドッジ中、移動キーの入力があれば旋回させる
+	if (PlayerChar && PlayerChar->GetCurrentPlayerState() == EPlayerState::Dodging)
+	{
+		// リアルタイムの移動キーの入力を取得
+		FVector CurrentInput = PlayerChar->GetMoveInput();
+		
+		// デバッグ、入力方向が取れているか
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("Dodge Dir: %s"), *CurrentInput.ToString()));
+		
+		// 入力されtる場合は、旋回させる
+		if (!CurrentInput.IsNearlyZero())
+		{
+			FRotator CurrentRotation = OwnerChar->GetActorRotation();
+			FRotator TargetRotation = CurrentInput.ToOrientationRotator();
+			
+			float RotationSpeed = CurrentDodgeData ? CurrentDodgeData->DodgeInfo.DodgeRotationSpeed : 10.0f;
+			FRotator NewRotation = FMath::RInterpTo(CurrentRotation, TargetRotation, DeltaTime, RotationSpeed);
+			
+			OwnerChar->SetActorRotation(NewRotation);
+		}
+	}
+}
+
+void UPlayerCombatComponent::HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+{
+	// ここにReactionType、被弾モーション、被弾時のエフェクト、SE再生などの処理を書く
+	
+	
+	// -----------------
+	// 仮の処理
+	// -----------------
+	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	// 前からの被弾のAM
+	UAnimMontage* SelectMontage = HitReactDataAsset->HitReactInfo.HitReactForwardMontage;
+	if (SelectMontage)
+	{
+		AnimInstance->Montage_Play(SelectMontage);
+	}
+}
+
+void UPlayerCombatComponent::StartAttackTrace()
+{	
+	// 攻撃開始時にどちらの武器で攻撃するかを取得する
+	if (CurrentAttackInfo.AttackHand == EAttackHand::Right)
+	{
+		ActiveWeaponMesh = RightWeaponMesh;
+	}
+	else if (CurrentAttackInfo.AttackHand == EAttackHand::Left)
+	{
+		ActiveWeaponMesh = LeftWeaponMesh;
+	}
+	
+	// この攻撃で使う武器のソケットを取得
+	CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+	
+	if (!CurrentAttackSocket.IsNone() || ActiveWeaponMesh != nullptr)
+	{
+		PrevLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+	}
+	else
+	{
+		PrevLocation = OwnerChar->GetActorLocation();
+	}
+	
+	// リストをクリア
+	AlreadyHitActors.Empty();
+}
+
+void UPlayerCombatComponent::TickAttackTrace()
+{
+	if (!OwnerChar || !OwnerChar->GetMesh()) return;
+	if (CurrentAttackSocket.IsNone()) return;
+	
+	// ソケットの今のワールド座標を取得
+	CurrentLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+	// ソケットの今のワールド回転を取得
+	FQuat SocketRotation = ActiveWeaponMesh->GetSocketRotation(CurrentAttackSocket).Quaternion();
+	
+	// データに応じてトレースの形を切り替え
+	FCollisionShape CollisionShape;
+	switch (CurrentAttackInfo.AttackTrace.Shape)
+	{
+	case ETraceShape::Sphere:
+		CollisionShape = FCollisionShape::MakeSphere(CurrentAttackInfo.AttackTrace.ShapeSize.X);
+		break;
+		
+	case ETraceShape::Box:
+		CollisionShape = FCollisionShape::MakeBox(CurrentAttackInfo.AttackTrace.ShapeSize);
+		break;
+		
+	case ETraceShape::Capsule:
+		CollisionShape = FCollisionShape::MakeCapsule(CurrentAttackInfo.AttackTrace.ShapeSize.X, CurrentAttackInfo.AttackTrace.ShapeSize.Y);
+		break;
+	}
+	
+	// トレースの実行
+	TArray<FHitResult> HitResults;
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(OwnerChar);			// 自分を除外する
+	
+	bool bHit = GetWorld()->SweepMultiByChannel(
+		HitResults,
+		PrevLocation,
+		CurrentLocation,
+		SocketRotation, //FQuat::Identity,
+		ECC_Pawn,
+		CollisionShape,
+		QueryParams
+	);
+	
+	// 当たり判定をデバッグ表示
+	switch (CurrentAttackInfo.AttackTrace.Shape)
+	{
+	case ETraceShape::Sphere:
+		DrawDebugSphere(GetWorld(), CurrentLocation, 
+			CurrentAttackInfo.AttackTrace.ShapeSize.X, 16, 
+			FColor::Yellow, false, 0.0f, 0, 1.0f);
+		break;
+	case ETraceShape::Box:
+		DrawDebugBox(GetWorld(), CurrentLocation, 
+			CurrentAttackInfo.AttackTrace.ShapeSize, FColor::Yellow, 
+			false, 0.0f, 0, 1.0f);
+		break;
+	case ETraceShape::Capsule:
+		DrawDebugCapsule(GetWorld(), CurrentLocation, 
+			CurrentAttackInfo.AttackTrace.ShapeSize.Y, CurrentAttackInfo.AttackTrace.ShapeSize.X, 
+			SocketRotation, FColor::Yellow, false, 0.0f, 0, 1.0f);
+		break;
+	}
+	
+	// ヒットした敵への処理
+	if (bHit)
+	{
+		for (const FHitResult& Hit : HitResults)
+		{
+			AActor* HitActor = Hit.GetActor();
+			// 有効なアクター、かつまだ攻撃が当たってない敵の場合
+			if (HitActor && !AlreadyHitActors.Contains(HitActor))
+			{
+				// 重複防止、リストに追加
+				AlreadyHitActors.Add(HitActor);
+				
+				if (HitActor->Implements<UDamageableInterface>())
+				{
+					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+				}
+				
+				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
+				// カメラシェイクを再生
+				if (CurrentAttackInfo.CameraShake)
+				{
+					PlayHitCameraShake(CurrentAttackInfo.CameraShake);
+				}
+				
+				// ヒットストップ
+				ApplyHitStop(CurrentAttackInfo.HitStopTime);
+			}
+		}
+	}
+	// 今のフレームの位置を1フレーム前の位置に保存
+	PrevLocation = CurrentLocation;
+}
+
+void UPlayerCombatComponent::EndAttackTrace()
+{
+	Super::EndAttackTrace();
+	
+	ActiveWeaponMesh = nullptr;
+}
+
+void UPlayerCombatComponent::PlayHitCameraShake(TSubclassOf<UCameraShakeBase> ShakeClass)
+{
+	if (!ShakeClass || !OwnerChar) return;
+	
+	// プレイヤーのコントローラー → カメラマネージャーを取得
+	if (APlayerController* PC = Cast<APlayerController>(OwnerChar->GetController()))
+	{
+		if (PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraShake(ShakeClass, 1.0);
+			
+			GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("カメラシェイクした"));
+		}
+	}
+}
+
+void UPlayerCombatComponent::ApplyHitStop(float HitStopTime)
+{
+	if (HitStopTime < 0.0f) return;
+	
+	// プレイヤーの時間の進む速度を変える
+	OwnerChar->CustomTimeDilation = TimeDilation;
+	// (攻撃を食らった相手も一緒に止める場合は、相手のCustomTimeDilationも変更する)
+	
+	// 指定した時間が経過したら元に戻す
+	GetWorld()->GetTimerManager().SetTimer(
+		HitStopTimerHandle,
+		this,
+		&UPlayerCombatComponent::EndHitStop,
+		HitStopTime,
+		false
+	);
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ヒットストップした"));
+}
+
+void UPlayerCombatComponent::EndHitStop()
+{
+	if (OwnerChar)
+	{
+		OwnerChar->CustomTimeDilation = 1.0f;
+	}
+	
+	GetWorld()->GetTimerManager().ClearTimer(HitStopTimerHandle);
+}
+
+void UPlayerCombatComponent::ExecuteAttack()
+{
+	// 今の攻撃データを保持
+	CurrentAttackInfo = CurrentComboAsset->AttackInfo;
+	
+	// 攻撃AMを再生
+	if (PlayerChar && CurrentAttackInfo.AttackMontage)
+	{
+		PlayerChar->PlayAnimMontage(CurrentAttackInfo.AttackMontage);
+	}
+}
+
+// ------------------
+// 入力時に呼ばれる関数
+// ------------------
+void UPlayerCombatComponent::PerformLightAttack()
+{
+	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	if (!PlayerChar) return;
+	
+	// ドッジ中と硬直中は攻撃出来ない	
+	if (PlayerChar->GetCurrentPlayerState() == EPlayerState::Dodging || PlayerChar->GetCurrentPlayerState() == EPlayerState::PostRigid) return;
+	
+	// 攻撃をしていない時
+	if (!AnimInstance->IsAnyMontagePlaying())		// アニメーションが再生されてない時
+	{
+		// スタート地点のアセットが登録されていなければなにもしない
+		if (!StartComboAsset) return;
+		// 現在のコンボに最初の技データをセット
+		CurrentComboAsset = StartComboAsset;
+		// 再生する
+		if (CurrentComboAsset->AttackInfo.AttackMontage)
+		{
+			// データを最新のものにする
+			CurrentAttackData = CurrentComboAsset;
+			
+			// 状態を遷移する
+			if (PlayerChar)
+			{
+				PlayerChar->ChangePlayerState(EPlayerState::Attacking);
+			}
+			
+			//AnimInstance->Montage_Play(CurrentComboAsset->AttackInfo.AttackMontage);
+			ExecuteAttack();
+			bCanComboNext = false;							// 1発目が始まったので、NotifyStateでオンにする
+			QueuedAttack = EQueuedAttackType::None;			// 予約を初期化
+		}
+		return;
+	}
+	
+	// 攻撃中かつ次のコンボ受付時間内の時
+	if (CurrentComboAsset && bCanComboNext)
+	{
+		// 弱攻撃を予約（上書き）する
+		QueuedAttack = EQueuedAttackType::Light;
+	}
+}
+
+void UPlayerCombatComponent::PerformHeavyAttack()
+{
+	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	// 攻撃中かつ次のコンボ受付時間内の時
+	if (CurrentComboAsset && bCanComboNext)
+	{
+		// 強攻撃を予約する（上書き）する
+		QueuedAttack = EQueuedAttackType::Heavy;
+	}
+}
+
+void UPlayerCombatComponent::PerformDodge()
+{
+	if (!OwnerChar || !PlayerChar) return;
+	
+	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	// 回避中なら読まない
+	if (PlayerChar->GetCurrentPlayerState() == EPlayerState::Dodging) return;	
+	// 硬直中はドッジ不可
+	if (bIsPostRigid) return;
+	
+	// 攻撃中、その攻撃がキャンセルを許可しない攻撃の設定の場合は飛ばす
+	if (AnimInstance->IsAnyMontagePlaying() && CurrentComboAsset)
+	{
+		bool bAllowByAsset = CurrentComboAsset->AttackInfo.bAllowDodgeCancel;
+		if (!bAllowByAsset) return;
+	}
+	
+	// ドッジデータを保持させる
+	CurrentDodgeData = DodgeDataAsset;
+	if (!CurrentDodgeData) return;				// ドッジアセットが無い場合は中断
+	
+	// 状態を遷移する
+	PlayerChar->ChangePlayerState(EPlayerState::Dodging);
+	
+	// 予約やコンボフラグをクリア
+	QueuedAttack = EQueuedAttackType::None;
+	bCanComboNext = false;
+	CurrentComboAsset = nullptr;
+	
+	// プレイヤーが入力してるベクトルを取得（入力かなければプレイヤー正面）
+	FVector DodgeDirection = OwnerChar->GetCharacterMovement()->GetLastInputVector();
+	if (DodgeDirection.IsNearlyZero())
+	{
+		DodgeDirection = OwnerChar->GetActorForwardVector();
+	}
+	DodgeDirection.Z = 0.0f;		// 上下の傾きを除外
+	DodgeDirection.Normalize();
+	
+	// 入力方向に向かせる
+	OwnerChar->SetActorRotation(DodgeDirection.ToOrientationRotator());
+	
+	// ルートモーションの移動距離を数倍に伸ばす
+	float DistanceScale = CurrentDodgeData->DodgeInfo.DodgeDistanceScale;
+	OwnerChar->SetAnimRootMotionTranslationScale(DistanceScale);
+	
+	// ドッジアニメーションを再生
+	UAnimMontage* SelectMontage = CurrentDodgeData->DodgeInfo.DodgeForwardMontage;
+	if (SelectMontage)
+	{
+		PlayerChar->PlayAnimMontage(SelectMontage);
+	}
+}
+
+// -------------------
+// AN, ANSに関する処理
+// -------------------
+void UPlayerCombatComponent::SetCanComboNext(bool bEnable)
+{
+	bCanComboNext = bEnable;
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("ComboWindow %s"), bEnable ? TEXT("コンボ受付時間") : TEXT("コンボ受付終了")));
+}
+
+void UPlayerCombatComponent::OnAttackEnd()
+{
+	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	UPlayerComboDataAsset* NextAsset = nullptr;
+	
+	// 予約をチェックして、次の攻撃アニメーションを決める
+	if (QueuedAttack == EQueuedAttackType::Light)
+	{
+		NextAsset = CurrentComboAsset->AttackInfo.NextLightAttack;
+	}
+	else if (QueuedAttack == EQueuedAttackType::Heavy)
+	{
+		NextAsset = CurrentComboAsset->AttackInfo.NextHeavyAttack;
+	}
+	
+	// 次のコンボデータがあれば再生
+	if (NextAsset && NextAsset->AttackInfo.AttackMontage)
+	{
+		CurrentComboAsset = NextAsset;
+		// データを最新のものに更新
+		CurrentAttackData = CurrentComboAsset;
+		
+		//AnimInstance->Montage_Play(CurrentComboAsset->AttackInfo.AttackMontage);
+		ExecuteAttack();
+		bCanComboNext = false;
+	}
+	// 予約がない場合
+	else
+	{
+		CurrentComboAsset = nullptr;
+		if (PlayerChar)
+		{
+			PlayerChar->ChangePlayerState(EPlayerState::Idle);
+		}
+	}
+	
+	// 予約をリセット
+	QueuedAttack = EQueuedAttackType::None;
+}
+
+void UPlayerCombatComponent::OnDodgeEnd()
+{
+	if (!CurrentDodgeData) return;
+	
+	// ルートモーション倍率を標準に戻す
+	OwnerChar->SetAnimRootMotionTranslationScale(1.0f);
+	
+	StartPostRigid(CurrentDodgeData->DodgeInfo.PostDodgeDelay);
+}
+
+void UPlayerCombatComponent::StartPostRigid(float Duration)
+{
+	if (!PlayerChar) return;
+	PlayerChar->ChangePlayerState(EPlayerState::PostRigid);
+	bIsPostRigid = true;
+	
+	GetWorld()->GetTimerManager().SetTimer(
+		RigidTimerHandle,
+		this,
+		&UPlayerCombatComponent::EndPostRigid,
+		Duration,
+		false
+	);
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("硬直開始"));
+}
+
+void UPlayerCombatComponent::EndPostRigid()
+{
+	if (!PlayerChar) return;
+	PlayerChar->ChangePlayerState(EPlayerState::Idle);
+	bIsPostRigid = false;
+	//CurrentAttackData = nullptr;
+	CurrentDodgeData = nullptr;
+	
+	GetWorld()->GetTimerManager().ClearTimer(RigidTimerHandle);
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("硬直解除"));
+}
