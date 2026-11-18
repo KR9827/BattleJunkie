@@ -552,7 +552,7 @@ void UEnemyGolemCombatComponent::SpawnRock()
 	if (!Rock) return;
 	
 	// 岩の発射
-	Rock->Launch(LaunchVelocity, CurrentAttackInfo.Damage, EnemyBossChar);
+	Rock->Launch(LaunchVelocity, CurrentAttackInfo.Damage, EnemyBossChar, CurrentAttackInfo.HitReaction);
 }
 
 void UEnemyGolemCombatComponent::ShowAttackIndicator()
