@@ -11,6 +11,9 @@ class AEnemyBossAIController;
 class APlayerCharacter;
 class AGolemRock;
 
+// 攻撃全体の終了を通知するデリゲートの宣言
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnAttackSequenceFinished, bool);		// デリゲートの型を定義、OneParam：通知するときの引数が1つ
+
 /**
  * 
  */
@@ -40,10 +43,8 @@ public:
 	
 	// MotionWarping用に、追従する座標を計算する関数
 	UFUNCTION()
-	void UpdateWarpTarget();
+	void UpdateWarpTarget();	
 	
-	// 攻撃全体の終了を通知するデリゲート
-	DECLARE_MULTICAST_DELEGATE_OneParam(FOnAttackSequenceFinished, bool);		// デリゲートの型を定義、OneParam：通知するときの引数が1つ
 	// 攻撃終了通知
     FOnAttackSequenceFinished OnAttackSequenceFinished;
 	
