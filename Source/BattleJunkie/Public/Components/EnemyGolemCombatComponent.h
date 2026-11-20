@@ -13,6 +13,8 @@ class AGolemRock;
 
 // 攻撃全体の終了を通知するデリゲートの宣言
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnAttackSequenceFinished, bool);		// デリゲートの型を定義、OneParam：通知するときの引数が1つ
+// スタン終了を通知するデリゲートの宣言
+DECLARE_MULTICAST_DELEGATE(FOnStunFinished);
 
 /**
  * 
@@ -56,8 +58,15 @@ public:
 	// 岩の生成
 	void SpawnRock();
 	
+	// スタン時の処理
+	bool ExecuteStun();	
+	// スタン終了を通知
+	FOnStunFinished OnStunFinished;
+	// タイマーをクリアする関数
+	void CancelStun();
+	
 protected:
-	virtual void HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType) override;
+	virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	/* 当たり判定のオーバーライド */
 	virtual void StartAttackTrace() override;
@@ -74,6 +83,11 @@ protected:
 	
 	// 攻撃が終わったら呼ぶ関数
 	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	
+	/* スタン処理 */
+	// スタンが終わったら呼ぶ関数
+	void OnStunEnd();
+	FTimerHandle StunTimerHandle;
 	
 	/* スキル攻撃の時に使う */
 	// 投げる岩のクラス
@@ -126,7 +140,7 @@ protected:
 	
 	// エディタからDAをセットする変数
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	TObjectPtr<UBossEnemyDataAsset> BossEnemyDataAsset;
+	TObjectPtr<UBossEnemyDataAsset> GolemDataAsset;
 	
 	// 通常攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")

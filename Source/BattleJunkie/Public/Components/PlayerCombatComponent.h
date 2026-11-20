@@ -76,7 +76,7 @@ public:
 	FORCEINLINE void SetDodgeInvincible(bool bEnable) { bDodgeInvincible = bEnable; }
 	
 protected:
-	virtual void HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType) override;
+	virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	void ExecuteAttack();
 	

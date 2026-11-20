@@ -66,7 +66,7 @@ void UEnemyBaseCombatComponent::EndAttackTrace()
 	
 }
 
-void UEnemyBaseCombatComponent::HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+void UEnemyBaseCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
 	
 }

@@ -65,7 +65,7 @@ void AGolemRock::OnRockOverlap(UPrimitiveComponent* OverlappedComp, AActor* Othe
 	
 	if (OtherActor->Implements<UDamageableInterface>())
 	{
-		IDamageableInterface::Execute_ApplyDamage(OtherActor, Damage, GetInstigator(), HitReaction);			// インターフェースでダメージを与える
+		IDamageableInterface::Execute_ApplyDamage(OtherActor, Damage, 0.0f, GetInstigator(), HitReaction);			// インターフェースでダメージを与える
 		Destroy();			// プレイヤーに当たったら即消える
 	}
 }

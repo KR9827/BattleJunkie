@@ -61,10 +61,13 @@ void UBTT_BossExecuteAttack::OnAttackSequenceFinished(bool bInterrupted)
 		CombatComp->OnAttackSequenceFinished.Remove(AttackFinishedHandle);
 	}
 	
-	AEnemyBossAIController* BossAI = Cast<AEnemyBossAIController>(OwnerComp->GetAIOwner());
-	if (BossAI)
+	if (!bInterrupted)
 	{
-		BossAI->ChangeBossState(EBossEnemyState::Recovery);
+		AEnemyBossAIController* BossAI = Cast<AEnemyBossAIController>(OwnerComp->GetAIOwner());
+		if (BossAI)
+		{
+			BossAI->ChangeBossState(EBossEnemyState::Recovery);
+		}
 	}
 	
 	CachedOwnerComp.Reset();
@@ -80,7 +83,7 @@ void UBTT_BossExecuteAttack::OnAttackSequenceFinished(bool bInterrupted)
 EBTNodeResult::Type UBTT_BossExecuteAttack::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent * CombatComp = GolemCombatComponent.Get())
+	if (UEnemyGolemCombatComponent* CombatComp = GolemCombatComponent.Get())
 	{
 		CombatComp->OnAttackSequenceFinished.Remove(AttackFinishedHandle);
 	}
