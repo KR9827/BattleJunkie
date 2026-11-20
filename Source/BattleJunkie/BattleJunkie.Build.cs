@@ -20,7 +20,8 @@ public class BattleJunkie : ModuleRules
 			"UMG",
 			"Slate",
 			"AnimGraphRuntime",
-			"MotionWarping"
+			"MotionWarping",
+			"UMG",
 		});
 
 		PublicIncludePaths.AddRange(new string[] {

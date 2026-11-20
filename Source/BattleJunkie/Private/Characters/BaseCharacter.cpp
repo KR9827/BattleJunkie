@@ -45,6 +45,11 @@ float ABaseCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& 
 	// HPが変動したことを通知する
 	OnHealthChange.Broadcast(CurrentHP, MaxHP);
 	
+	// デバ表示
+	const FString HitActorName = GetNameSafe(this);
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, FString::Printf(TEXT("被弾したキャラ：%s, Damage：%.1f"), *HitActorName, ActualDamage));
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, FString::Printf(TEXT("被弾したキャラ：%s, 現在のHP：%.1f / %.1f"), *HitActorName, CurrentHP, MaxHP));
+	
 	if (CurrentHP <= 0.0f)
 	{
 		HandleDeath();
@@ -59,4 +64,6 @@ void ABaseCharacter::HandleDeath()
 	
 	// 死亡したことを通知
 	OnDeath.Broadcast();
+	
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, TEXT("死亡した！！！"));
 }
