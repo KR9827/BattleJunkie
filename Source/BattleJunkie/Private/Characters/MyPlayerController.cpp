@@ -1,6 +1,11 @@
 #include "Characters/MyPlayerController.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
+#include "Blueprint/UserWidget.h"
+#include "Characters/BaseCharacter.h"
+#include "Characters/EnemyBossCharacter.h"
+#include "Frameworks/GameHUDWidget.h"
+#include "Kismet/GameplayStatics.h"
 
 void AMyPlayerController::BeginPlay()
 {
@@ -19,6 +24,40 @@ void AMyPlayerController::BeginPlay()
 			}
 		}
 	}
+}
+
+void AMyPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
 	
+	// HUDを1回だけ作る
+	if (!HUDWidget && HUDWidgetClass)
+	{
+		HUDWidget = CreateWidget<UGameHUDWidget>(this, HUDWidgetClass);
+		
+		if (HUDWidget)
+		{
+			HUDWidget->AddToViewport();
+		}
+	}
 	
+	// プレイヤー情報をセット
+	if (HUDWidget)
+	{
+		if (ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(InPawn))
+		{			
+			HUDWidget->SetPlayerCharacter(PlayerCharacter);
+		}
+	}
+	
+	// --------------------------------
+	// 仮処理：ボスのHPバーもとりあえず出す
+	// --------------------------------
+	if (HUDWidget)
+	{
+		AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyBossCharacter::StaticClass()));
+		if (!Boss) return;
+		
+		HUDWidget->ShowBossBar(Boss);
+	}
 }

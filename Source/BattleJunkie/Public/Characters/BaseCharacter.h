@@ -37,9 +37,10 @@ public:
 	virtual void ApplyDamage_Implementation(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	/* ゲッター関数 */
-	virtual UBaseCombatComponent* GetCombatComponent() const { return nullptr; }
-	
+	FORCEINLINE virtual UBaseCombatComponent* GetCombatComponent() const { return nullptr; }
 	FORCEINLINE bool IsDead() const { return bIsDead; }
+	FORCEINLINE float GetCurrentHP() const { return CurrentHP; }
+	FORCEINLINE float GetMaxHP() const { return MaxHP; }
 
 protected:
 	virtual void BeginPlay() override;
