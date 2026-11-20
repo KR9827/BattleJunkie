@@ -76,10 +76,11 @@ protected:
 	// 状態による動きの変化
 	void ApplyMovementByState(EBossEnemyState State);
 	
-	
-	
 	// クールダウンが終わって攻撃可能かどうかのフラグ
 	bool CanAttack() const;
+	
+	// スタンした時に状態を遷移する
+	void HandleBossStunned();
 	
 	/* 変数 */
 	// 攻撃DAから後隙の時間をもらい保持する
@@ -97,7 +98,8 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category ="Distance")
 	float DistanceToPlayer = 0.0f;
 	
-	
+	// 受け取るデリゲート
+	FDelegateHandle BossStunnedHandle;
 	
 private:
 };

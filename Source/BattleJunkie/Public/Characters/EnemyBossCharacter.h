@@ -7,6 +7,9 @@
 #include "Enum/EnemyTypes.h"
 #include "EnemyBossCharacter.generated.h"
 
+// デリゲートの宣言
+DECLARE_MULTICAST_DELEGATE(FOnBossStunned);
+
 /**
  * 
  */
@@ -24,8 +27,31 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "State")
 	FORCEINLINE EBossEnemyState GetBossState() const { return CurrentBossState; }
 	
+	// 攻撃を受けてスタン値を増やす
+	void AddStunValue(float StunAmount);
+	
+	// スタン値をリセットする
+	void ResetStunValue();
+	
+	// デリゲート
+	FOnBossStunned OnBossStunned;
+	
+	// ゲッター関数
+	FORCEINLINE float GetCurrentStunValue() const { return CurrentStunValue; }
+	FORCEINLINE float GetMaxStunValue() const { return MaxStunValue; }
+	
 protected:
 	// 現在の状態
 	EBossEnemyState CurrentBossState = EBossEnemyState::Idle;
 	
+	// スタンになる上限値
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float MaxStunValue = 100.0f;
+	
+	// 現在溜まってるスタン値
+	UPROPERTY(EditAnywhere, Category = "Status")
+	float CurrentStunValue = 0.0f;
+	
+	// スタン最大値の時の処理
+	void HandleStun();
 };

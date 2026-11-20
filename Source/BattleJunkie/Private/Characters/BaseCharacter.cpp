@@ -17,7 +17,7 @@ void ABaseCharacter::BeginPlay()
 	CurrentHP = MaxHP;
 }
 
-void ABaseCharacter::ApplyDamage_Implementation(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+void ABaseCharacter::ApplyDamage_Implementation(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
 	// すでに死んでるなら処理しない
 	if (bIsDead) return;
@@ -30,7 +30,7 @@ void ABaseCharacter::ApplyDamage_Implementation(float Damage, AActor* DamageCaus
 	// 被弾時のアニメーション等の戦闘処理
 	if (UBaseCombatComponent* CombatComponent = GetCombatComponent())
 	{
-		CombatComponent->HandleTakeDamage(Damage, DamageCauser, HitReactionType);
+		CombatComponent->HandleTakeDamage(Damage, StunValue, DamageCauser, HitReactionType);
 	}
 }
 

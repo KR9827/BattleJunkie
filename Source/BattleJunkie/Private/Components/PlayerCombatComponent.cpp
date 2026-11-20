@@ -59,7 +59,7 @@ void UPlayerCombatComponent::TickComponent(float DeltaTime, enum ELevelTick Tick
 	}
 }
 
-void UPlayerCombatComponent::HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+void UPlayerCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
 	// ここにReactionType、被弾モーション、被弾時のエフェクト、SE再生などの処理を書く
 	
@@ -182,7 +182,7 @@ void UPlayerCombatComponent::TickAttackTrace()
 				
 				if (HitActor->Implements<UDamageableInterface>())
 				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, CurrentAttackInfo.StunDamage, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));

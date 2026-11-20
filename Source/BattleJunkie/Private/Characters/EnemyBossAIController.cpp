@@ -25,6 +25,9 @@ void AEnemyBossAIController::OnPossess(APawn* InPawn)
 	EnemyGolemCombatComponent = Cast<UEnemyGolemCombatComponent>(EnemyBossChar->GetCombatComponent());
 	if (!EnemyGolemCombatComponent) return;
 	
+	// デリゲートを登録する
+	BossStunnedHandle = EnemyBossChar->OnBossStunned.AddUObject(this, &AEnemyBossAIController::HandleBossStunned);
+	
 	// BTアセットがセットされてたら実行する
 	if (UBehaviorTree* BT = EnemyBossChar->GetBehaviorTreeAsset())
 	{
@@ -42,6 +45,12 @@ void AEnemyBossAIController::BeginPlay()
 
 void AEnemyBossAIController::OnUnPossess()
 {
+	if (!EnemyBossChar) return;
+	
+	// デリゲートを解除
+	EnemyBossChar->OnBossStunned.Remove(BossStunnedHandle);
+	BossStunnedHandle.Reset();
+	
 	Super::OnUnPossess();
 }
 
@@ -60,18 +69,6 @@ void AEnemyBossAIController::OnTargetDetected(AActor* Actor, FAIStimulus Stimulu
 			
 			// 状態をCombatにする
 			ChangeBossState(EBossEnemyState::Combat);
-			
-			// 0.2秒毎に距離をチェックする
-			//if (!GetWorld()->GetTimerManager().IsTimerActive(DistanceCheckTimerHandle))
-			//{
-			//	GetWorld()->GetTimerManager().SetTimer(
-			//		DistanceCheckTimerHandle,
-			//		this,
-			//		&AEnemyBossAIController::UpdateDistance,
-			//		0.2f,
-			//		true
-			//	);
-			//}			
 		}
 		else
         {
@@ -197,6 +194,15 @@ void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
 		ClearFocus(EAIFocusPriority::Gameplay);
 		break;
 		
+	case EBossEnemyState::Stagger:
+	case EBossEnemyState::Stun:
+		MoveComp->MaxWalkSpeed = 0.0f;
+		MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
+		Boss->bUseControllerRotationYaw = false;
+		ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
+		
+		break;
+		
 	case EBossEnemyState::Reposition:	
 		MoveComp->MaxWalkSpeed = RepositionMoveSpeed;
 		MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
@@ -229,6 +235,8 @@ void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
 		MoveComp->bOrientRotationToMovement = true;
 		Boss->bUseControllerRotationYaw = false;
 		ClearFocus(EAIFocusPriority::Gameplay);
+		
+		break;
 	}
 }
 
@@ -253,8 +261,6 @@ void AEnemyBossAIController::MoveAroundPlayer()
 	float AngleDegree = FMath::FRandRange(-45.0f, 45.0f);
 	FVector RotatedVector = ToCurrent.RotateAngleAxis(AngleDegree, FVector(0.0f, 0.0f, 1.0f));
 	// ベクトルの長さを指定の半径に調整する
-	//UEnemyGolemCombatComponent* EnemyGolemCombatComponent = Cast<UEnemyGolemCombatComponent>(EnemyBossChar->GetCombatComponent());		// 一旦べた書き
-	//if (!EnemyGolemCombatComponent) return;	
 	float Radius = FMath::FRandRange(EnemyGolemCombatComponent->GetCombatRangeMin(), EnemyGolemCombatComponent->GetCombatRangeMax());
 	RotatedVector.Normalize();
 	RotatedVector *= Radius;
@@ -333,4 +339,9 @@ bool AEnemyBossAIController::CanAttack() const
 	float CurrentTime = GetWorld()->GetTimeSeconds();
 	
 	return CurrentTime >= AttackCooldownEndTime;
+}
+
+void AEnemyBossAIController::HandleBossStunned()
+{
+	ChangeBossState(EBossEnemyState::Stun);
 }

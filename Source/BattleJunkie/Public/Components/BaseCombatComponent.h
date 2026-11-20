@@ -27,7 +27,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	
 	// 被弾した時の処理
-    virtual void HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType);
+    virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType);
 	
 	/* ANSで呼ぶ関数 */
 	// 攻撃の当たり判定開始に呼ぶ

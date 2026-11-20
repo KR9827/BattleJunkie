@@ -174,7 +174,7 @@ void UBaseCombatComponent::EndAttackTrace()
 	CurrentAttackSocket = NAME_None;
 }
 
-void UBaseCombatComponent::HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+void UBaseCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
 	
 }

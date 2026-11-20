@@ -34,7 +34,7 @@ public:
 	FOnHealthChangeSignature OnHealthChange;
 	
 	/* インターフェース */
-	virtual void ApplyDamage_Implementation(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType) override;
+	virtual void ApplyDamage_Implementation(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	/* ゲッター関数 */
 	FORCEINLINE virtual UBaseCombatComponent* GetCombatComponent() const { return nullptr; }

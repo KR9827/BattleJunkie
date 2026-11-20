@@ -7,6 +7,7 @@
 #include "Engine/OverlapResult.h"
 #include "Kismet/GameplayStatics.h"
 #include "Characters/GolemRock.h"
+#include "Components/PlayerCombatComponent.h"
 
 
 UEnemyGolemCombatComponent::UEnemyGolemCombatComponent()
@@ -244,9 +245,12 @@ void UEnemyGolemCombatComponent::UpdateWarpTarget()
 	}
 }
 
-void UEnemyGolemCombatComponent::HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType)
+void UEnemyGolemCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
+	if (!EnemyBossChar || EnemyBossChar->IsDead()) return;
 	
+	// スタン値を取得して加算
+	EnemyBossChar->AddStunValue(StunValue);
 }
 
 void UEnemyGolemCombatComponent::StartAttackTrace()
@@ -339,7 +343,7 @@ void UEnemyGolemCombatComponent::TickAttackTrace()
 				
 				if (HitActor->Implements<UDamageableInterface>())
 				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+					IDamageableInterface::Execute_ApplyDamage(HitActor, 0.0f, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
@@ -487,7 +491,7 @@ void UEnemyGolemCombatComponent::ExecuteImpactTrace()
 				
 				if (HitActor->Implements<UDamageableInterface>())
 				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+					IDamageableInterface::Execute_ApplyDamage(HitActor, 0.0f, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
@@ -606,4 +610,47 @@ void UEnemyGolemCombatComponent::HideAttackIndicator()
 	{
 		IndicatorComponent->SetVisibility(false);
 	}
+}
+
+bool UEnemyGolemCombatComponent::ExecuteStun()
+{
+	if (!EnemyBossChar || !GolemDataAsset) return false;
+	
+	// DAからスタン時間を取得
+	const float StunTime = GolemDataAsset->AnimData.StunTime;
+	if (StunTime <= 0.0f) return false;
+	
+	UAnimMontage* Montage = nullptr;
+	
+	if (GolemDataAsset->AnimData.StunMontage != nullptr)
+	{
+		Montage = GolemDataAsset->AnimData.StunMontage;
+	}
+	
+	if (Montage)
+	{
+		EnemyBossChar->PlayAnimMontage(Montage);
+	}
+	
+	// タイマーの設定
+	GetWorld()->GetTimerManager().SetTimer(
+		StunTimerHandle,
+		this,
+		&UEnemyGolemCombatComponent::OnStunEnd,
+		StunTime,
+		false
+	);
+	
+	return true;
+}
+
+void UEnemyGolemCombatComponent::OnStunEnd()
+{
+	OnStunFinished.Broadcast();
+}
+
+void UEnemyGolemCombatComponent::CancelStun()
+{
+	// タイマーをクリアする
+	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
 }

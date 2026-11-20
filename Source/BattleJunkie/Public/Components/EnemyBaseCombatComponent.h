@@ -44,7 +44,7 @@ public:
 	
 	
 protected:
-	virtual void HandleTakeDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType) override;
+	virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	/* 当たり判定のオーバーライド */
 	virtual void StartAttackTrace() override;

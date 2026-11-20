@@ -24,5 +24,5 @@ class BATTLEJUNKIE_API IDamageableInterface
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = "Combat")
-	void ApplyDamage(float Damage, AActor* DamageCauser, EHitReactionType HitReactionType);
+	void ApplyDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType);
 };

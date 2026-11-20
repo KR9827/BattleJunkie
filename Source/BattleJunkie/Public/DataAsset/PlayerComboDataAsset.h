@@ -24,6 +24,10 @@ struct FComboAttackInfo
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combo")
 	float Damage = 10.0f;
 	
+	// 敵に与えるスタン値
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combo")
+	float StunDamage = 10.0f;
+	
 	// 攻撃判定のトレースの種類
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combo")
 	FAttackTraceData AttackTrace;
