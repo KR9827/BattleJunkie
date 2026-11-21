@@ -632,6 +632,9 @@ bool UEnemyGolemCombatComponent::ExecuteStun()
 		EnemyBossChar->PlayAnimMontage(Montage);
 	}
 	
+	// 念のため、以前のタイマーが残ってれば解除
+	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
+	
 	// タイマーの設定
 	GetWorld()->GetTimerManager().SetTimer(
 		StunTimerHandle,
@@ -646,6 +649,11 @@ bool UEnemyGolemCombatComponent::ExecuteStun()
 
 void UEnemyGolemCombatComponent::OnStunEnd()
 {
+	if (!EnemyBossChar) return;
+	// アニメーションを止める
+	EnemyBossChar->StopAnimMontage();
+	
+	// スタン終了を通知する
 	OnStunFinished.Broadcast();
 }
 

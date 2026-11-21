@@ -9,13 +9,13 @@
 void UHealthBarWidget::SetTargetCharacter(ABaseCharacter* NewTarget)
 {
 	// 前に見ていた相手のバインドを外す
-	if (ABaseCharacter* Old = TargetCharacter.Get())
+	if (ABaseCharacter* Old = TargetChar.Get())
 	{
 		Old->OnHealthChange.RemoveDynamic(this, &UHealthBarWidget::HandleHealthChanged);
 		Old->OnDeath.RemoveDynamic(this, &UHealthBarWidget::HandleDeath);
 	}
 	
-	TargetCharacter = NewTarget;
+	TargetChar = NewTarget;
 	if (!NewTarget) return;
 	
 	// デリゲートに登録
@@ -42,7 +42,7 @@ void UHealthBarWidget::HandleDeath()
 
 void UHealthBarWidget::NativeDestruct()
 {
-	if (ABaseCharacter* Target = TargetCharacter.Get())
+	if (ABaseCharacter* Target = TargetChar.Get())
 	{
 		Target->OnHealthChange.RemoveDynamic(this, &UHealthBarWidget::HandleHealthChanged);
 		Target->OnDeath.RemoveDynamic(this, &UHealthBarWidget::HandleDeath);

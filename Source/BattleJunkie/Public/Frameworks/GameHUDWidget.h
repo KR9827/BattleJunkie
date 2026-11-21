@@ -8,6 +8,7 @@
 
 class ABaseCharacter;
 class UHealthBarWidget;
+class UStunBarWidget;
 
 /**
  * 
@@ -27,4 +28,7 @@ protected:
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHealthBarWidget> BossHPBar;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UStunBarWidget> BossStunBar;
 };

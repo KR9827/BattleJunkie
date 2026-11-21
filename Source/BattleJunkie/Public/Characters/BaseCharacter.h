@@ -25,7 +25,7 @@ public:
 	
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, AActor* DamageCauser) override;
 	
-	/* イベントディスパッチャ */
+	/* デリゲート */
 	// 死亡イベント
 	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Events")
 	FOnDeathSignature OnDeath;
@@ -59,5 +59,4 @@ protected:
 	
 	// 死亡判定用内部フラグ
 	bool bIsDead = false;
-	
 };
