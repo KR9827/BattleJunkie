@@ -9,6 +9,7 @@
 
 // デリゲートの宣言
 DECLARE_MULTICAST_DELEGATE(FOnBossStunned);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStunValueChangeSignature, float, NewStunValue, float, MaxStunValue);
 
 /**
  * 
@@ -33,8 +34,11 @@ public:
 	// スタン値をリセットする
 	void ResetStunValue();
 	
-	// デリゲート
+	/* デリゲート */
+	// スタンしたことを通知
 	FOnBossStunned OnBossStunned;
+	// スタン値が変動したことを通知
+	FOnStunValueChangeSignature OnStunValueChange;
 	
 	// ゲッター関数
 	FORCEINLINE float GetCurrentStunValue() const { return CurrentStunValue; }

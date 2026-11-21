@@ -33,5 +33,5 @@ protected:
 	UFUNCTION()
 	void HandleDeath();
 	
-	TWeakObjectPtr<ABaseCharacter> TargetCharacter;		// 寿命関係なく見る関係だから
+	TWeakObjectPtr<ABaseCharacter> TargetChar;		// 寿命関係なく見る関係だから
 };

@@ -3,7 +3,9 @@
 
 #include "Frameworks/GameHUDWidget.h"
 
+#include "Characters/EnemyBossCharacter.h"
 #include "Frameworks/HealthBarWidget.h"
+#include "Frameworks/StunBarWidget.h"
 
 void UGameHUDWidget::SetPlayerCharacter(ABaseCharacter* Player)
 {	
@@ -15,12 +17,12 @@ void UGameHUDWidget::SetPlayerCharacter(ABaseCharacter* Player)
 
 void UGameHUDWidget::ShowBossBar(ABaseCharacter* Boss)
 {
-	UE_LOG(LogTemp, Warning, TEXT("ShowBossBarが呼ばれた！"));
-
-	UE_LOG(LogTemp, Warning, TEXT("BossHPBar: %s"),BossHPBar ? TEXT("Valid") : TEXT("Null"));
-	
-	if (!BossHPBar) return;
+	if (!BossHPBar || !BossStunBar) return;
 	
 	BossHPBar->SetTargetCharacter(Boss);
 	BossHPBar->SetVisibility(ESlateVisibility::Visible);
+	
+	AEnemyBossCharacter* BossChar = Cast<AEnemyBossCharacter>(Boss);
+	BossStunBar->SetTargetCharacter(BossChar);
+	BossStunBar->SetVisibility(ESlateVisibility::Visible);
 }

@@ -18,6 +18,9 @@ void AEnemyBossCharacter::AddStunValue(float StunAmount)
 	// スタン値に加算する
 	CurrentStunValue = FMath::Clamp(CurrentStunValue + StunAmount, 0.0f, MaxStunValue);
 	
+	// スタン値が変動したことを通知する
+	OnStunValueChange.Broadcast(CurrentStunValue, MaxStunValue);
+	
 	// デバログ
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Cyan, FString::Printf(TEXT("スタン値：%.1f / %.1f"), CurrentStunValue, MaxStunValue));
 	
@@ -30,6 +33,9 @@ void AEnemyBossCharacter::AddStunValue(float StunAmount)
 void AEnemyBossCharacter::ResetStunValue()
 {
 	CurrentStunValue = 0.0f;
+	
+	// スタン値が変動したことを通知する
+	OnStunValueChange.Broadcast(CurrentStunValue, MaxStunValue);
 }
 
 void AEnemyBossCharacter::HandleStun()
