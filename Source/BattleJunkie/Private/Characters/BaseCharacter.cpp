@@ -60,6 +60,8 @@ float ABaseCharacter::TakeDamage(float DamageAmount, struct FDamageEvent const& 
 
 void ABaseCharacter::HandleDeath()
 {
+	if (bIsDead) return;
+	
 	bIsDead = true;
 	
 	// 死亡したことを通知

@@ -54,6 +54,9 @@ public:
 	UFUNCTION()
     void StartAttackCooldown();
 	
+	// 死亡した時の処理
+	void HandleBossDeath();
+	
 	// ===== セッター関数 =====
 	FORCEINLINE void SetRecoveryTime(float time) { RecoveryTime = time; }
 	FORCEINLINE void SetCooldownTime(float time) { PendingCooldownTime = time; }
@@ -82,6 +85,9 @@ protected:
 	// スタンした時に状態を遷移する
 	void HandleBossStunned();
 	
+	// よろけした時に状態を遷移する
+	void HandleBossStagger();
+	
 	/* 変数 */
 	// 攻撃DAから後隙の時間をもらい保持する
 	UPROPERTY(BlueprintReadOnly, Category = "Attack")
@@ -98,8 +104,11 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category ="Distance")
 	float DistanceToPlayer = 0.0f;
 	
-	// 受け取るデリゲート
+	// スタンを受け取るデリゲート
 	FDelegateHandle BossStunnedHandle;
+	
+	// よろけを受け取るデリゲート
+	FDelegateHandle BossStaggerHandle;
 	
 private:
 };
