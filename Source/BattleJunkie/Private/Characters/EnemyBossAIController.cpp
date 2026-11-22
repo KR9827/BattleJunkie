@@ -2,6 +2,8 @@
 
 
 #include "Characters/EnemyBossAIController.h"
+
+#include "BrainComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/EnemyBossCharacter.h"
 #include "Characters/PlayerCharacter.h"
@@ -27,6 +29,7 @@ void AEnemyBossAIController::OnPossess(APawn* InPawn)
 	
 	// デリゲートを登録する
 	BossStunnedHandle = EnemyBossChar->OnBossStunned.AddUObject(this, &AEnemyBossAIController::HandleBossStunned);
+	BossStaggerHandle = EnemyBossChar->OnBossStagger.AddUObject(this, &AEnemyBossAIController::HandleBossStagger);
 	
 	// BTアセットがセットされてたら実行する
 	if (UBehaviorTree* BT = EnemyBossChar->GetBehaviorTreeAsset())
@@ -50,8 +53,22 @@ void AEnemyBossAIController::OnUnPossess()
 	// デリゲートを解除
 	EnemyBossChar->OnBossStunned.Remove(BossStunnedHandle);
 	BossStunnedHandle.Reset();
+	EnemyBossChar->OnBossStagger.Remove(BossStaggerHandle);
+	BossStaggerHandle.Reset();
 	
 	Super::OnUnPossess();
+}
+
+void AEnemyBossAIController::HandleBossDeath()
+{
+	ChangeBossState(EBossEnemyState::Dead);
+	StopMovement();
+	// BTを止める
+	if (BrainComponent)
+	{
+		BrainComponent->StopLogic(TEXT("BossDead"));
+	}
+	
 }
 
 void AEnemyBossAIController::OnTargetDetected(AActor* Actor, FAIStimulus Stimulus)
@@ -135,6 +152,9 @@ void AEnemyBossAIController::ChangeBossState(EBossEnemyState NewState)
 	
 	if (!EnemyBossChar || EnemyBossChar->GetBossState() == NewState) return;
 	
+	// 状態が死亡なら他の状態へ遷移しない
+	if (EnemyBossChar->GetBossState() == EBossEnemyState::Dead) return;
+	
 	// キャラがもつ状態を変更する
 	EnemyBossChar->SetBossState(NewState);
 	// BBも変更する
@@ -155,25 +175,20 @@ void AEnemyBossAIController::DecideAttack()
 {
 	float RandomVal = FMath::FRandRange(0.0f, 1.0f);
 	// 60%の確率で通常攻撃
-	//if (RandomVal >= 0.4f)
-	//{
-	//	ChangeBossState(EBossEnemyState::Attack);
-	//}
-	//// 30％の確率でスキル攻撃
-	//else if (RandomVal >= 0.1f)
-	//{
-	//	ChangeBossState(EBossEnemyState::SkillAttack);
-	//}
-	//// 10％の確率でスペシャル攻撃
-	//else
-	//{
-	//	ChangeBossState(EBossEnemyState::SpecialAttack);
-	//}
-	
-	// --------------------------
-	// スペシャル攻撃を実装中のため
-	// --------------------------
-	ChangeBossState(EBossEnemyState::SkillAttack);
+	if (RandomVal >= 0.4f)
+	{
+		ChangeBossState(EBossEnemyState::Attack);
+	}
+	// 30％の確率でスキル攻撃
+	else if (RandomVal >= 0.1f)
+	{
+		ChangeBossState(EBossEnemyState::SkillAttack);
+	}
+	// 10％の確率でスペシャル攻撃
+	else
+	{
+		ChangeBossState(EBossEnemyState::SpecialAttack);
+	}
 }
 
 void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
@@ -184,7 +199,6 @@ void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
 	if (!MoveComp) return;
 	
 	AActor* TargetActor = Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
-	if (!TargetActor) return;
 	
 	switch (State)
 	{
@@ -221,6 +235,7 @@ void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
 		{
 			SetFocus(TargetActor);
 		}
+		
 		break;
 		
 	case EBossEnemyState::SpecialAttack:
@@ -344,4 +359,9 @@ bool AEnemyBossAIController::CanAttack() const
 void AEnemyBossAIController::HandleBossStunned()
 {
 	ChangeBossState(EBossEnemyState::Stun);
+}
+
+void AEnemyBossAIController::HandleBossStagger()
+{
+	ChangeBossState(EBossEnemyState::Stagger);
 }

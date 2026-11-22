@@ -13,8 +13,12 @@ class AGolemRock;
 
 // 攻撃全体の終了を通知するデリゲートの宣言
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnAttackSequenceFinished, bool);		// デリゲートの型を定義、OneParam：通知するときの引数が1つ
+// よろけ終了を通知するデリゲートの宣言
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnStaggerFinished, bool);
 // スタン終了を通知するデリゲートの宣言
 DECLARE_MULTICAST_DELEGATE(FOnStunFinished);
+// 死亡AM終了を通知するデリゲート
+DECLARE_MULTICAST_DELEGATE(FOnDeathSequenceFinished);
 
 /**
  * 
@@ -58,12 +62,22 @@ public:
 	// 岩の生成
 	void SpawnRock();
 	
+	// よろけ時の処理
+	bool ExecuteStagger();
+	// よろけ終了を通知
+	FOnStaggerFinished OnStaggerFinished;
+	
 	// スタン時の処理
 	bool ExecuteStun();	
 	// スタン終了を通知
 	FOnStunFinished OnStunFinished;
 	// タイマーをクリアする関数
 	void CancelStun();
+	
+	// 死亡した時の処理
+	bool PlayDeathMontage();
+	// 死亡AM終了を通知
+	FOnDeathSequenceFinished OnDeathSequenceFinished;
 	
 protected:
 	virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
@@ -84,10 +98,26 @@ protected:
 	// 攻撃が終わったら呼ぶ関数
 	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 	
+	/* よろけ処理 */
+	// よろけが終わったら呼ぶ関数
+	void OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted);
+	
 	/* スタン処理 */
 	// スタンが終わったら呼ぶ関数
 	void OnStunEnd();
+	// スタン時のタイマーハンドル
 	FTimerHandle StunTimerHandle;
+	
+	/* 死亡処理 */
+	// 死亡AMが終わったら呼ぶ関数
+	void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	// 時間が経過したら呼ぶ関数
+	void OnRagdollTimeFinished();
+	// タイマーハンドル
+	FTimerHandle RagdollTimerHandle;
+	// 倒れて消えるまでの時間
+	UPROPERTY(EditAnywhere, Category = "Death|Time")
+	float RagdollDuration = 5.0f;
 	
 	/* スキル攻撃の時に使う */
 	// 投げる岩のクラス
@@ -129,13 +159,13 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Attack|Indicatior")
 	TObjectPtr<UStaticMesh> IndicatorMesh;
 	// 範囲表示用のマテリアル
-	UPROPERTY(EditAnywhere, Category = "Attack|Indicator")
+	UPROPERTY(EditAnywhere, Category = "Attack|Indicatior")
 	TObjectPtr<UMaterialInterface> IndicatorMaterial;
 	// 実際に表示してるコンポーネントを保持
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> IndicatorComponent;
 	// 地面から少し浮かせる鷹さ
-	UPROPERTY(EditAnywhere, Category = "Attack|Indicator")
+	UPROPERTY(EditAnywhere, Category = "Attack|Indicatior")
 	float IndicatorHeightOffset = 5.0f;
 	
 	// エディタからDAをセットする変数

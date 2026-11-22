@@ -2,7 +2,6 @@
 
 
 #include "Frameworks/BTT_BossStun.h"
-
 #include "AIController.h"
 #include "Characters/EnemyBossAIController.h"
 #include "Characters/EnemyBossCharacter.h"
@@ -10,7 +9,7 @@
 
 UBTT_BossStun::UBTT_BossStun()
 {
-	NodeName = "BossStun";
+	NodeName = "Boss Stun";
 	
 	bCreateNodeInstance = true;
 }
@@ -37,7 +36,7 @@ EBTNodeResult::Type UBTT_BossStun::ExecuteTask(UBehaviorTreeComponent& OwnerComp
 	);
 	
 	// スタン処理を実行
-	if (!CombatComponent->ExecuteStun())
+	if (!GolemCombatComponent->ExecuteStun())
 	{
 		GolemCombatComponent->OnStunFinished.Remove(StunFinishedHandle);		// 登録を解除
 		CachedOwnerComp.Reset();												// nullptrに変える

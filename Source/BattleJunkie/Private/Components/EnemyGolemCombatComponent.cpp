@@ -612,6 +612,43 @@ void UEnemyGolemCombatComponent::HideAttackIndicator()
 	}
 }
 
+bool UEnemyGolemCombatComponent::ExecuteStagger()
+{
+	if (!EnemyBossChar || !GolemDataAsset) return false;
+	
+	UAnimMontage* Montage = nullptr;
+	
+	if (GolemDataAsset->AnimData.HitReactionMontage != nullptr)
+	{
+		Montage = GolemDataAsset->AnimData.HitReactionMontage;
+	}
+	
+	if (Montage)
+	{
+		EnemyBossChar->PlayAnimMontage(Montage);
+		
+		UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
+		if (!AnimInstance) return false;
+		
+		// デリゲートの設定
+		FOnMontageEnded EndedDelegate;
+		EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnStaggerEnd);
+		AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
+	}
+	
+	return true;
+}
+
+void UEnemyGolemCombatComponent::OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (bInterrupted)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("よろけは中断！"));
+	}
+	
+	OnStaggerFinished.Broadcast(bInterrupted);
+}
+
 bool UEnemyGolemCombatComponent::ExecuteStun()
 {
 	if (!EnemyBossChar || !GolemDataAsset) return false;
@@ -661,4 +698,60 @@ void UEnemyGolemCombatComponent::CancelStun()
 {
 	// タイマーをクリアする
 	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
+}
+
+bool UEnemyGolemCombatComponent::PlayDeathMontage()
+{
+	if (!EnemyBossChar || !GolemDataAsset) return false;
+	
+	// 実行中のを止める
+	CancelStun();
+	HideAttackIndicator();
+	
+	// 再生モンタージュ
+	UAnimMontage* Montage = GolemDataAsset->AnimData.DeathMontage;
+	if (!Montage) return false;
+	
+	UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
+	if (!AnimInstance) return false;
+	
+	// AMの再生
+	EnemyBossChar->PlayAnimMontage(Montage);
+	
+	// デリゲートの設定
+	FOnMontageEnded EndedDelegate;
+	EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnDeathMontageEnded);
+	AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
+	
+	return true;
+}
+
+void UEnemyGolemCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (bInterrupted)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AMが中断された！"));
+	}
+	
+	if (!EnemyBossChar) return;
+	
+	USkeletalMeshComponent* Mesh = EnemyBossChar->GetMesh();
+	if (!Mesh) return;
+	
+	// メッシュをラグドールに切り替える
+	Mesh->SetCollisionProfileName(TEXT("Ragdoll"));
+	Mesh->SetSimulatePhysics(true);
+	
+	GetWorld()->GetTimerManager().SetTimer(
+		RagdollTimerHandle,
+		this,
+		&UEnemyGolemCombatComponent::OnRagdollTimeFinished,
+		RagdollDuration,
+		false
+	);
+}
+
+void UEnemyGolemCombatComponent::OnRagdollTimeFinished()
+{
+	OnDeathSequenceFinished.Broadcast();
 }
