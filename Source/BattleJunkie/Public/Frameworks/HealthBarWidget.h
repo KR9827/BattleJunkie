@@ -31,7 +31,7 @@ protected:
 	UFUNCTION()
 	void HandleHealthChanged(float NewHealth, float MaxHealth);
 	UFUNCTION()
-	void HandleDeath();
+	void HandleDeath();	
 	
 	TWeakObjectPtr<ABaseCharacter> TargetChar;		// 寿命関係なく見る関係だから
 };

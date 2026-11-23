@@ -97,11 +97,13 @@ void AEnemyBossCharacter::OnBossDeath()
 	}
 	else
 	{
+		OnBossRemoved.Broadcast();
 		Destroy();
 	}
 }
 
 void AEnemyBossCharacter::OnDeathMontageFinished()
 {
+	OnBossRemoved.Broadcast();
 	Destroy();
 }
