@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Characters/BaseCharacter.h"
 #include "Characters/EnemyBossCharacter.h"
+#include "Frameworks/BattleGameMode.h"
 #include "Frameworks/GameHUDWidget.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -38,6 +39,16 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 		if (HUDWidget)
 		{
 			HUDWidget->AddToViewport();
+		}
+	}
+	
+	// カウントダウンの情報をセット
+	if (HUDWidget)
+	{
+		ABattleGameMode* BattleGameMode = Cast<ABattleGameMode>(UGameplayStatics::GetGameMode(GetWorld()));
+		if (BattleGameMode)
+		{
+			HUDWidget->BindToGameMode(BattleGameMode);
 		}
 	}
 	

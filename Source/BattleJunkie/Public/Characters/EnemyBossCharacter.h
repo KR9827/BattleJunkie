@@ -12,6 +12,8 @@ DECLARE_MULTICAST_DELEGATE(FOnBossStunned);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStunValueChangeSignature, float, NewStunValue, float, MaxStunValue);
 // ひるみ開始のデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnBossStagger);
+// ボスを消す時のデリゲート
+DECLARE_MULTICAST_DELEGATE(FOnBossRemoved);
 
 /**
  * 
@@ -43,6 +45,8 @@ public:
 	FOnStunValueChangeSignature OnStunValueChange;
 	// ひるんだ事を通知
 	FOnBossStagger OnBossStagger;
+	// 敵が消される時に通知
+	FOnBossRemoved OnBossRemoved;
 	
 	// ゲッター関数
 	FORCEINLINE float GetCurrentStunValue() const { return CurrentStunValue; }

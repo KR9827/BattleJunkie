@@ -37,6 +37,12 @@ void AEnemyBossAIController::OnPossess(APawn* InPawn)
 		RunBehaviorTree(BT);
 	}
 	
+	// 戦闘が開始されるまでは待機
+	if (BrainComponent)
+	{
+		BrainComponent->PauseLogic("Intro");		// 一時停止
+	}
+	
 	// 距離をランダムで定める
 	CombatRange = FMath::FRandRange(EnemyGolemCombatComponent->GetCombatRangeMin(), EnemyGolemCombatComponent->GetCombatRangeMax());
 }
@@ -57,6 +63,14 @@ void AEnemyBossAIController::OnUnPossess()
 	BossStaggerHandle.Reset();
 	
 	Super::OnUnPossess();
+}
+
+void AEnemyBossAIController::StartBattleLogic()
+{
+	if (BrainComponent)
+	{
+		BrainComponent->ResumeLogic("Intro");			// 再開
+	}
 }
 
 void AEnemyBossAIController::HandleBossDeath()

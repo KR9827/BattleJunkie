@@ -57,6 +57,9 @@ public:
 	// 死亡した時の処理
 	void HandleBossDeath();
 	
+	// 戦闘開始時にAIをスタートさせる関数
+	void StartBattleLogic();
+	
 	// ===== セッター関数 =====
 	FORCEINLINE void SetRecoveryTime(float time) { RecoveryTime = time; }
 	FORCEINLINE void SetCooldownTime(float time) { PendingCooldownTime = time; }
