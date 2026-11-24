@@ -24,6 +24,7 @@ enum class EBattlePhase : uint8
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCountdownChanged, int32, Count);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBattlePhaseChanged, EBattlePhase, NewPhase);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnResultRequested, bool, bCleared);
+DECLARE_MULTICAST_DELEGATE(FOnBattleStarted);
 
 /**
  * 
@@ -38,8 +39,15 @@ public:
 	
 	static FText FormatTime(float Seconds);
 	
+	// リトライ時の処理
+	void RetryBattle();
+	
+	// タイトルに戻る時の処理
+	void ReturnToTitle();
+	
 	// ゲッター関数
 	float GetElapsedTime() const { return ElapsedTime; }
+	EBattlePhase GetBattlePhase() const { return BattlePhase; }
 	
 	// カウントダウンの数値が変更された時に通知するデリゲート
 	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Events")
@@ -50,12 +58,14 @@ public:
 	// 戦闘結果のデリゲート
 	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Events")
 	FOnResultRequested OnResultRequested;
+	// 戦闘開始時のデリゲート
+	FOnBattleStarted OnBattleStarted;
 	
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	
-	// 
+	// レベルに入ってカウントダウンを始めるための処理
 	void StartSequence();
 	
 	// カウントダウンをカウントする
@@ -81,7 +91,7 @@ protected:
 	UFUNCTION()
 	void OnPlayerDefeated();
 	
-	// 
+	// ボスが消えた時の処理
 	void OnBossRemoved();
 	
 	// ボスキャラのクラス
@@ -96,7 +106,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Battle|Countdown")
 	int32 CountdownStart = 3;
 	
-	// 
+	// 敗北してからメニュー出すまでの時間
 	UPROPERTY(EditAnywhere, Category = "Battle|Delay")
 	float FailedMenuDelay = 2.0f;
 	

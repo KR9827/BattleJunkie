@@ -9,6 +9,7 @@
 // 前方宣言
 class UInputMappingContext;
 class UGameHUDWidget;
+class UBattleMenuWidget;
 
 /**
  * 
@@ -18,9 +19,21 @@ class BATTLEJUNKIE_API AMyPlayerController : public APlayerController
 {
 	GENERATED_BODY()
 	
+public:
+	void ClosePauseMenu();
+	
 protected:
 	virtual void BeginPlay() override;	
 	virtual void OnPossess(APawn* InPawn) override;
+	
+	// ポーズを押した時の処理
+	void OnPausePressed();
+	
+	// リザルトメニューを表示する処理
+	void ShowResultMenu(bool bCleared);
+	
+	// 戦闘開始時にHPバーとスタン値バーを表示する関数
+	void HandleBattleStarted();
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	UInputMappingContext* DefaultMappingContext;
@@ -30,4 +43,24 @@ protected:
 	
 	UPROPERTY()
 	TObjectPtr<UGameHUDWidget> HUDWidget;
+	
+	TWeakObjectPtr<AActor> CachedPawn;
+	
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<UBattleMenuWidget> PauseMenuClass;
+	
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<UBattleMenuWidget> ResultMenuClass;
+	
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<UBattleMenuWidget> GameOverMenuClass;
+	
+	UPROPERTY()
+	TObjectPtr<UBattleMenuWidget> PauseMenu;
+	
+	UPROPERTY()
+	TObjectPtr<UBattleMenuWidget> ResultMenu;
+	
+	UFUNCTION()
+	void HandleResultRequested(bool bCleared);
 };

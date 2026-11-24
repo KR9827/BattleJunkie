@@ -1,0 +1,45 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "BattleMenuWidget.generated.h"
+
+class UButton;
+class UTextBlock;
+
+/**
+ * 
+ */
+UCLASS()
+class BATTLEJUNKIE_API UBattleMenuWidget : public UUserWidget
+{
+	GENERATED_BODY()
+	
+public:
+	void SetClearTime(float Seconds);
+	
+protected:
+	virtual void NativeConstruct() override;
+	
+	// 再開ボタン
+	UPROPERTY(meta = (BindWidgetOptional))			// BindWidgetOptional：widgetに存在しない場合にコンパイルエラーを避けれる
+	TObjectPtr<UButton> ResumeButton;
+	// リトライボタン
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> RetryButton;
+	// タイトル戻るボタン
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> TitleButton;
+	// 結果の時間を表示するテキスト
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TimeText;
+	
+	UFUNCTION()
+	void OnResumeClicked();
+	UFUNCTION()
+	void OnRetryClicked();
+	UFUNCTION()
+	void OnTitleClicked();
+};

@@ -70,6 +70,11 @@ void AEnemyBossAIController::StartBattleLogic()
 	if (BrainComponent)
 	{
 		BrainComponent->ResumeLogic("Intro");			// 再開
+		UE_LOG(LogTemp, Warning, TEXT("BTの動きを再開させる！！"));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BrainComponentがnullptr！！"));
 	}
 }
 
@@ -78,11 +83,21 @@ void AEnemyBossAIController::HandleBossDeath()
 	ChangeBossState(EBossEnemyState::Dead);
 	StopMovement();
 	// BTを止める
+	StopBattleLogic("Boss is Dead");
+}
+
+void AEnemyBossAIController::StopBattleLogic(FString Reason)
+{
 	if (BrainComponent)
 	{
-		BrainComponent->StopLogic(TEXT("BossDead"));
+		FString String = Reason; 
+		BrainComponent->StopLogic(String);		// 止める
+		UE_LOG(LogTemp, Warning, TEXT("BTの動きを止める！！"));
 	}
-	
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("BrainComponentがnullptr！！"));
+	}
 }
 
 void AEnemyBossAIController::OnTargetDetected(AActor* Actor, FAIStimulus Stimulus)
@@ -187,22 +202,24 @@ void AEnemyBossAIController::ChangeBossState(EBossEnemyState NewState)
 
 void AEnemyBossAIController::DecideAttack()
 {
-	float RandomVal = FMath::FRandRange(0.0f, 1.0f);
-	// 60%の確率で通常攻撃
-	if (RandomVal >= 0.4f)
-	{
-		ChangeBossState(EBossEnemyState::Attack);
-	}
-	// 30％の確率でスキル攻撃
-	else if (RandomVal >= 0.1f)
-	{
-		ChangeBossState(EBossEnemyState::SkillAttack);
-	}
-	// 10％の確率でスペシャル攻撃
-	else
-	{
-		ChangeBossState(EBossEnemyState::SpecialAttack);
-	}
+	//float RandomVal = FMath::FRandRange(0.0f, 1.0f);
+	//// 60%の確率で通常攻撃
+	//if (RandomVal >= 0.4f)
+	//{
+	//	ChangeBossState(EBossEnemyState::Attack);
+	//}
+	//// 30％の確率でスキル攻撃
+	//else if (RandomVal >= 0.1f)
+	//{
+	//	ChangeBossState(EBossEnemyState::SkillAttack);
+	//}
+	//// 10％の確率でスペシャル攻撃
+	//else
+	//{
+	//	ChangeBossState(EBossEnemyState::SpecialAttack);
+	//}
+	
+	ChangeBossState(EBossEnemyState::SkillAttack);
 }
 
 void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)

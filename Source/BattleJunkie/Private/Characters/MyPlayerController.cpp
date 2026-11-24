@@ -5,6 +5,7 @@
 #include "Characters/BaseCharacter.h"
 #include "Characters/EnemyBossCharacter.h"
 #include "Frameworks/BattleGameMode.h"
+#include "Frameworks/BattleMenuWidget.h"
 #include "Frameworks/GameHUDWidget.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -25,11 +26,20 @@ void AMyPlayerController::BeginPlay()
 			}
 		}
 	}
+	
+	if (ABattleGameMode* GM = GetWorld()->GetAuthGameMode<ABattleGameMode>())
+	{
+		GM->OnResultRequested.AddDynamic(this, &AMyPlayerController::HandleResultRequested);
+	}
 }
 
 void AMyPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+	
+	CachedPawn = InPawn;
+	
+	ABattleGameMode* BattleGameMode = Cast<ABattleGameMode>(UGameplayStatics::GetGameMode(GetWorld()));
 	
 	// HUDを1回だけ作る
 	if (!HUDWidget && HUDWidgetClass)
@@ -40,30 +50,36 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 		{
 			HUDWidget->AddToViewport();
 		}
+		
+		// デリゲートに登録
+		if (BattleGameMode)
+		{
+			BattleGameMode->OnBattleStarted.AddUObject(this, &AMyPlayerController::HandleBattleStarted);
+		}
 	}
 	
 	// カウントダウンの情報をセット
 	if (HUDWidget)
 	{
-		ABattleGameMode* BattleGameMode = Cast<ABattleGameMode>(UGameplayStatics::GetGameMode(GetWorld()));
 		if (BattleGameMode)
 		{
 			HUDWidget->BindToGameMode(BattleGameMode);
 		}
 	}
-	
+}
+
+void AMyPlayerController::HandleBattleStarted()
+{
 	// プレイヤー情報をセット
 	if (HUDWidget)
 	{
-		if (ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(InPawn))
+		if (ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(CachedPawn.Get()))
 		{			
 			HUDWidget->SetPlayerCharacter(PlayerCharacter);
 		}
 	}
 	
-	// --------------------------------
-	// 仮処理：ボスのHPバーもとりあえず出す
-	// --------------------------------
+	// ボスのHPバー出す
 	if (HUDWidget)
 	{
 		AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(UGameplayStatics::GetActorOfClass(GetWorld(), AEnemyBossCharacter::StaticClass()));
@@ -71,4 +87,61 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 		
 		HUDWidget->ShowBossBar(Boss);
 	}
+}
+
+void AMyPlayerController::OnPausePressed()
+{
+	// 既に開いている場合は閉じる
+	if (PauseMenu)
+	{
+		ClosePauseMenu();
+		return;
+	}
+	
+	// 戦闘中だけポーズできる
+	ABattleGameMode* GM = GetWorld()->GetAuthGameMode<ABattleGameMode>();
+	if (!GM || GM->GetBattlePhase() != EBattlePhase::Playing || !PauseMenuClass) return;
+	
+	PauseMenu = CreateWidget<UBattleMenuWidget>(this, PauseMenuClass);
+	PauseMenu->AddToViewport(100);
+	UGameplayStatics::SetGamePaused(this, true);
+	
+	FInputModeGameAndUI Mode;
+	Mode.SetWidgetToFocus(PauseMenu->TakeWidget());
+	SetInputMode(Mode);
+	bShowMouseCursor = true;
+}
+
+void AMyPlayerController::ClosePauseMenu()
+{
+	if (PauseMenu)
+	{
+		PauseMenu->RemoveFromParent();
+		PauseMenu = nullptr;
+	}
+	
+	UGameplayStatics::SetGamePaused(this, false);
+	SetInputMode(FInputModeGameOnly());
+	bShowMouseCursor = false;
+}
+
+void AMyPlayerController::HandleResultRequested(bool bCleared)
+{
+	TSubclassOf<UBattleMenuWidget> Cls = bCleared ? ResultMenuClass : GameOverMenuClass;
+	if (!Cls) return;
+	
+	ResultMenu = CreateWidget<UBattleMenuWidget>(this, Cls);
+	if (bCleared)
+	{
+		if (ABattleGameMode* GM = GetWorld()->GetAuthGameMode<ABattleGameMode>())
+		{
+			ResultMenu->SetClearTime(GM->GetElapsedTime());
+		}
+	}
+	ResultMenu->AddToViewport(100);
+	
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(ResultMenu->TakeWidget());
+	SetInputMode(Mode);
+	bShowMouseCursor = true;
 }
