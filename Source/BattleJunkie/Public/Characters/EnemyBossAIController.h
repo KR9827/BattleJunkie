@@ -60,6 +60,9 @@ public:
 	// 戦闘開始時にAIをスタートさせる関数
 	void StartBattleLogic();
 	
+	// AIを止める関数
+	void StopBattleLogic(FString Reason);
+	
 	// ===== セッター関数 =====
 	FORCEINLINE void SetRecoveryTime(float time) { RecoveryTime = time; }
 	FORCEINLINE void SetCooldownTime(float time) { PendingCooldownTime = time; }

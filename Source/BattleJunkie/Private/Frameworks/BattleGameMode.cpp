@@ -90,6 +90,9 @@ void ABattleGameMode::BeginBattle()
 	// フェーズを戦闘中に変更
 	SetPhase(EBattlePhase::Playing);
 	
+	// デリゲートで通知
+	OnBattleStarted.Broadcast();
+	
 	// プレイヤーの操作を受け付ける
 	if (PlayerChar.IsValid())
 	{
@@ -114,6 +117,9 @@ void ABattleGameMode::SetPhase(EBattlePhase NewPhase)
 {
 	BattlePhase = NewPhase;
 	OnBattlePhaseChanged.Broadcast(NewPhase);
+	
+	FString BattlePhaseName = UEnum::GetValueAsString(NewPhase);
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, FString::Printf(TEXT("Phase Change to：%s"), *BattlePhaseName));
 }
 
 void ABattleGameMode::Tick(float DeltaTime)
@@ -130,8 +136,6 @@ void ABattleGameMode::Tick(float DeltaTime)
 void ABattleGameMode::SpawnBoss()
 {
 	if (!BossClass) return;
-	
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("SpawnBossが呼ばれた"));
 	
 	TArray<AActor*> Points;
 	UGameplayStatics::GetAllActorsWithTag(this, BossSpawnTag, Points);
@@ -166,21 +170,60 @@ FText ABattleGameMode::FormatTime(float Seconds)
 
 void ABattleGameMode::OnBossDefeated()
 {
-	
-	// リザルト表示とかを呼ぶ
+	if (BattlePhase != EBattlePhase::Playing) return;
+	// フェーズを勝利に変える
+	SetPhase(EBattlePhase::Cleared);
 }
 
 void ABattleGameMode::OnBossRemoved()
 {
-	
+	// 死亡演出が終わってから結果画面を出す
+	NotifyResult(true);
 }
 
 void ABattleGameMode::OnPlayerDefeated()
 {
+	if (BattlePhase != EBattlePhase::Playing) return;
+	// フェーズを敗北に変える
+	SetPhase(EBattlePhase::Failed);
 	
+	// ボスのAIを止める
+	if (Boss.IsValid())
+	{
+		if (AEnemyBossAIController* BossAI = Cast<AEnemyBossAIController>(Boss->GetController()))
+		{
+			BossAI->StopBattleLogic("Player is Dead");
+		}
+	}
+	
+	GetWorldTimerManager().SetTimer(
+		FailedMenuHandle,
+		FTimerDelegate::CreateLambda([this]()
+		{
+			NotifyResult(false);
+		}),														// ラムダ式
+		FailedMenuDelay,
+		false
+	);
 }
 
 void ABattleGameMode::NotifyResult(bool bCleared)
 {
+	// 戦闘が終わったことを通知する
+	OnResultRequested.Broadcast(bCleared);
 	
+	FString Text = bCleared ? TEXT("Player is Win") : TEXT("Player is Lose");
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, Text);
+}
+
+void ABattleGameMode::RetryBattle()
+{
+	UGameplayStatics::SetGamePaused(this, false);		// ポーズ中に選ばれても勧めるようにする
+	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+}
+
+void ABattleGameMode::ReturnToTitle()
+{
+	UGameplayStatics::SetGamePaused(this, false);
+	UGameplayStatics::OpenLevel(this, TitleLevelName);
 }
