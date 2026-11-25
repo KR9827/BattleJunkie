@@ -23,7 +23,7 @@ void ABattleGameMode::BeginPlay()
 		StartDelayHandle,
 		this,
 		&ABattleGameMode::StartSequence,
-		0.5f,
+		0.05f,
 		false
 	);
 }

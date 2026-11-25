@@ -1,5 +1,6 @@
 #include "Characters/MyPlayerController.h"
 #include "EnhancedInputSubsystems.h"
+#include "EnhancedInputComponent.h"
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "Characters/BaseCharacter.h"
@@ -12,6 +13,11 @@
 void AMyPlayerController::BeginPlay()
 {
 	Super::BeginPlay();								// 親クラスのBeginPlayを必ず呼ぶ
+	
+	// リトライ、タイトルから戻った時の状態を初期化
+	SetInputMode(FInputModeGameOnly());
+	bShowMouseCursor = false;
+	UGameplayStatics::SetGamePaused(this, false);
 	
 	// ローカルプレイヤーのオブジェクトを取得
 	if (ULocalPlayer* LocalPlayer = GetLocalPlayer())
@@ -86,6 +92,19 @@ void AMyPlayerController::HandleBattleStarted()
 		if (!Boss) return;
 		
 		HUDWidget->ShowBossBar(Boss);
+	}
+}
+
+void AMyPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+	
+	UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!EIC) return;
+	
+	if (PauseAction)
+	{
+		EIC->BindAction(PauseAction, ETriggerEvent::Started, this, &AMyPlayerController::OnPausePressed);
 	}
 }
 
