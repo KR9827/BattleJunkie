@@ -741,6 +741,7 @@ void UEnemyGolemCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool
 	// メッシュをラグドールに切り替える
 	Mesh->SetCollisionProfileName(TEXT("Ragdoll"));
 	Mesh->SetSimulatePhysics(true);
+	Mesh->SetAllBodiesPhysicsBlendWeight(1.0f);				// 物理シミュレーションの比重
 	
 	GetWorld()->GetTimerManager().SetTimer(
 		RagdollTimerHandle,

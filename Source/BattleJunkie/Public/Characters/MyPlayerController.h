@@ -10,6 +10,7 @@
 class UInputMappingContext;
 class UGameHUDWidget;
 class UBattleMenuWidget;
+class UInputAction;
 
 /**
  * 
@@ -25,12 +26,15 @@ public:
 protected:
 	virtual void BeginPlay() override;	
 	virtual void OnPossess(APawn* InPawn) override;
+	virtual void SetupInputComponent() override;
 	
 	// ポーズを押した時の処理
 	void OnPausePressed();
 	
 	// リザルトメニューを表示する処理
-	void ShowResultMenu(bool bCleared);
+	//void ShowResultMenu(bool bCleared);
+	UFUNCTION()
+	void HandleResultRequested(bool bCleared);
 	
 	// 戦闘開始時にHPバーとスタン値バーを表示する関数
 	void HandleBattleStarted();
@@ -61,6 +65,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UBattleMenuWidget> ResultMenu;
 	
-	UFUNCTION()
-	void HandleResultRequested(bool bCleared);
+	// エディタ側で設定するIAの入れ物
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
+	TObjectPtr<UInputAction> PauseAction;
 };
