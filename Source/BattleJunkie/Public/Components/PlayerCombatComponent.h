@@ -14,6 +14,9 @@
 // 前方宣言
 class APlayerCharacter;
 
+// 死亡AM終了を通知するデリゲート
+DECLARE_MULTICAST_DELEGATE(FOnDeathSequenceFinished);
+
 /**
  * 
  */
@@ -68,6 +71,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dodge")
 	void OnDodgeEnd();
 	
+	// 死亡した時の処理
+	bool PlayDeathMontage();
+	// 死亡AM終了デリゲート
+	FOnDeathSequenceFinished OnDeathSequenceFinished;
+	
 	/* ゲッター関数 */
 	FORCEINLINE bool IsPostRigid() { return bIsPostRigid; }
 	FORCEINLINE bool IsDodgeInvincible() { return bDodgeInvincible; }
@@ -89,6 +97,11 @@ protected:
 	void PlayHitCameraShake(TSubclassOf<UCameraShakeBase> ShakeClass);
 	// 攻撃がヒットしたら呼ぶヒットストップ関数
 	void ApplyHitStop(float HitStopTime);
+	
+	// 
+	void TraceWeapon(UStaticMeshComponent* WeaponMesh, FName SocketName, FVector& PreviousLocation);
+	// 仮：もう一つソケットが必要な時の保持
+	FVector PrevLocation_2 = FVector::ZeroVector;
 	
 	/** コンボシステム用 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combo")
@@ -146,6 +159,9 @@ private:
 	
 	// ヒットストップが終わったら呼ばれる関数
 	void EndHitStop();
+	
+	// 死亡AMが終了したら呼ばれる関数
+	void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 	
 	// アニメーションが終わって硬直中かのフラグ
 	bool bIsPostRigid = false;

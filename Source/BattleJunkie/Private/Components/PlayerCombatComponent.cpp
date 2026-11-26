@@ -61,6 +61,9 @@ void UPlayerCombatComponent::TickComponent(float DeltaTime, enum ELevelTick Tick
 
 void UPlayerCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
 {
+	// 死亡してたら読まない
+	if (PlayerChar->IsDead()) return;
+	
 	// ここにReactionType、被弾モーション、被弾時のエフェクト、SE再生などの処理を書く
 	
 	
@@ -80,27 +83,71 @@ void UPlayerCombatComponent::HandleTakeDamage(float Damage, float StunValue, AAc
 
 void UPlayerCombatComponent::StartAttackTrace()
 {	
+	if (!RightWeaponMesh || !LeftWeaponMesh) return;
+	
 	// 攻撃開始時にどちらの武器で攻撃するかを取得する
-	if (CurrentAttackInfo.AttackHand == EAttackHand::Right)
+	switch (CurrentAttackInfo.AttackHand)
 	{
-		ActiveWeaponMesh = RightWeaponMesh;
+	case EAttackHand::Right:
+		CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+		if (!CurrentAttackSocket.IsNone())
+		{
+			PrevLocation = RightWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+		}
+		else
+		{
+			PrevLocation = OwnerChar->GetActorLocation();
+		}
+		break;
+		
+	case EAttackHand::Left:
+		CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+		if (!CurrentAttackSocket.IsNone())
+		{
+			PrevLocation = LeftWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+		}
+		else
+		{
+			PrevLocation = OwnerChar->GetActorLocation();
+		}
+		break;
+		
+	case EAttackHand::Both:
+		CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+		FName CurrentAttackSocket_2 = CurrentAttackInfo.AttackTrace.AttackSocketName_2;
+		if (!CurrentAttackSocket.IsNone() || !CurrentAttackSocket_2.IsNone())
+		{
+			PrevLocation = RightWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+			PrevLocation_2 = LeftWeaponMesh->GetSocketLocation(CurrentAttackSocket_2);
+		}
+		else
+		{
+			PrevLocation = OwnerChar->GetActorLocation();
+			PrevLocation_2 = OwnerChar->GetActorLocation();
+		}
+		break;
 	}
-	else if (CurrentAttackInfo.AttackHand == EAttackHand::Left)
-	{
-		ActiveWeaponMesh = LeftWeaponMesh;
-	}
+	
+	//if (CurrentAttackInfo.AttackHand == EAttackHand::Right)
+	//{
+	//	ActiveWeaponMesh = RightWeaponMesh;
+	//}
+	//else if (CurrentAttackInfo.AttackHand == EAttackHand::Left)
+	//{
+	//	ActiveWeaponMesh = LeftWeaponMesh;
+	//}
 	
 	// この攻撃で使う武器のソケットを取得
-	CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
-	
-	if (!CurrentAttackSocket.IsNone() || ActiveWeaponMesh != nullptr)
-	{
-		PrevLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
-	}
-	else
-	{
-		PrevLocation = OwnerChar->GetActorLocation();
-	}
+	//CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+	//
+	//if (!CurrentAttackSocket.IsNone() || ActiveWeaponMesh != nullptr)
+	//{
+	//	PrevLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+	//}
+	//else
+	//{
+	//	PrevLocation = OwnerChar->GetActorLocation();
+	//}
 	
 	// リストをクリア
 	AlreadyHitActors.Empty();
@@ -109,12 +156,132 @@ void UPlayerCombatComponent::StartAttackTrace()
 void UPlayerCombatComponent::TickAttackTrace()
 {
 	if (!OwnerChar || !OwnerChar->GetMesh()) return;
-	if (CurrentAttackSocket.IsNone()) return;
+	
+	FName SocketName_1 = CurrentAttackSocket;
+	FName SocketName_2 = CurrentAttackInfo.AttackTrace.AttackSocketName_2;
+	
+	switch (CurrentAttackInfo.AttackHand)
+	{
+	case EAttackHand::Right:
+		// 右手だけトレース
+		TraceWeapon(RightWeaponMesh, SocketName_1, PrevLocation);
+		break;
+		
+	case EAttackHand::Left:
+		// 左手だけトレース
+		TraceWeapon(LeftWeaponMesh, SocketName_1, PrevLocation);
+		break;
+		
+	case EAttackHand::Both:
+		// 右手トレース
+		TraceWeapon(RightWeaponMesh, SocketName_1, PrevLocation);
+		// 左手トレース
+		TraceWeapon(LeftWeaponMesh, SocketName_2, PrevLocation_2);
+		break;
+	}
+	
+	
+	//if (!OwnerChar || !OwnerChar->GetMesh()) return;
+	//if (CurrentAttackSocket.IsNone()) return;
+	//
+	//// ソケットの今のワールド座標を取得
+	//CurrentLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+	//// ソケットの今のワールド回転を取得
+	//FQuat SocketRotation = ActiveWeaponMesh->GetSocketRotation(CurrentAttackSocket).Quaternion();
+	//
+	//// データに応じてトレースの形を切り替え
+	//FCollisionShape CollisionShape;
+	//switch (CurrentAttackInfo.AttackTrace.Shape)
+	//{
+	//case ETraceShape::Sphere:
+	//	CollisionShape = FCollisionShape::MakeSphere(CurrentAttackInfo.AttackTrace.ShapeSize.X);
+	//	break;
+	//	
+	//case ETraceShape::Box:
+	//	CollisionShape = FCollisionShape::MakeBox(CurrentAttackInfo.AttackTrace.ShapeSize);
+	//	break;
+	//	
+	//case ETraceShape::Capsule:
+	//	CollisionShape = FCollisionShape::MakeCapsule(CurrentAttackInfo.AttackTrace.ShapeSize.X, CurrentAttackInfo.AttackTrace.ShapeSize.Y);
+	//	break;
+	//}
+	//
+	//// トレースの実行
+	//TArray<FHitResult> HitResults;
+	//FCollisionQueryParams QueryParams;
+	//QueryParams.AddIgnoredActor(OwnerChar);			// 自分を除外する
+	//
+	//bool bHit = GetWorld()->SweepMultiByChannel(
+	//	HitResults,
+	//	PrevLocation,
+	//	CurrentLocation,
+	//	SocketRotation, //FQuat::Identity,
+	//	ECC_Pawn,
+	//	CollisionShape,
+	//	QueryParams
+	//);
+	//
+	//// 当たり判定をデバッグ表示
+	//switch (CurrentAttackInfo.AttackTrace.Shape)
+	//{
+	//case ETraceShape::Sphere:
+	//	DrawDebugSphere(GetWorld(), CurrentLocation, 
+	//		CurrentAttackInfo.AttackTrace.ShapeSize.X, 16, 
+	//		FColor::Yellow, false, 0.0f, 0, 1.0f);
+	//	break;
+	//case ETraceShape::Box:
+	//	DrawDebugBox(GetWorld(), CurrentLocation, 
+	//		CurrentAttackInfo.AttackTrace.ShapeSize, FColor::Yellow, 
+	//		false, 0.0f, 0, 1.0f);
+	//	break;
+	//case ETraceShape::Capsule:
+	//	DrawDebugCapsule(GetWorld(), CurrentLocation, 
+	//		CurrentAttackInfo.AttackTrace.ShapeSize.Y, CurrentAttackInfo.AttackTrace.ShapeSize.X, 
+	//		SocketRotation, FColor::Yellow, false, 0.0f, 0, 1.0f);
+	//	break;
+	//}
+	//
+	//// ヒットした敵への処理
+	//if (bHit)
+	//{
+	//	for (const FHitResult& Hit : HitResults)
+	//	{
+	//		AActor* HitActor = Hit.GetActor();
+	//		// 有効なアクター、かつまだ攻撃が当たってない敵の場合
+	//		if (HitActor && !AlreadyHitActors.Contains(HitActor))
+	//		{
+	//			// 重複防止、リストに追加
+	//			AlreadyHitActors.Add(HitActor);
+	//			
+	//			if (HitActor->Implements<UDamageableInterface>())
+	//			{
+	//				IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, CurrentAttackInfo.StunDamage, OwnerChar, CurrentAttackInfo.HitReaction);
+	//			}
+	//			
+	//			GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
+	//			// カメラシェイクを再生
+	//			if (CurrentAttackInfo.CameraShake)
+	//			{
+	//				PlayHitCameraShake(CurrentAttackInfo.CameraShake);
+	//			}
+	//			
+	//			// ヒットストップ
+	//			ApplyHitStop(CurrentAttackInfo.HitStopTime);
+	//		}
+	//	}
+	//}
+	//// 今のフレームの位置を1フレーム前の位置に保存
+	//PrevLocation = CurrentLocation;
+}
+
+void UPlayerCombatComponent::TraceWeapon(UStaticMeshComponent* WeaponMesh, FName SocketName, FVector& PreviousLocation)
+{
+	if (!WeaponMesh || SocketName.IsNone() || !GetWorld()) return;
 	
 	// ソケットの今のワールド座標を取得
-	CurrentLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
+	CurrentLocation = WeaponMesh->GetSocketLocation(SocketName);
 	// ソケットの今のワールド回転を取得
-	FQuat SocketRotation = ActiveWeaponMesh->GetSocketRotation(CurrentAttackSocket).Quaternion();
+	FQuat SocketRotation = WeaponMesh->GetSocketRotation(SocketName).Quaternion();
 	
 	// データに応じてトレースの形を切り替え
 	FCollisionShape CollisionShape;
@@ -140,7 +307,7 @@ void UPlayerCombatComponent::TickAttackTrace()
 	
 	bool bHit = GetWorld()->SweepMultiByChannel(
 		HitResults,
-		PrevLocation,
+		PreviousLocation,
 		CurrentLocation,
 		SocketRotation, //FQuat::Identity,
 		ECC_Pawn,
@@ -186,6 +353,7 @@ void UPlayerCombatComponent::TickAttackTrace()
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
+				
 				// カメラシェイクを再生
 				if (CurrentAttackInfo.CameraShake)
 				{
@@ -198,7 +366,7 @@ void UPlayerCombatComponent::TickAttackTrace()
 		}
 	}
 	// 今のフレームの位置を1フレーム前の位置に保存
-	PrevLocation = CurrentLocation;
+	PreviousLocation = CurrentLocation;
 }
 
 void UPlayerCombatComponent::EndAttackTrace()
@@ -206,6 +374,9 @@ void UPlayerCombatComponent::EndAttackTrace()
 	Super::EndAttackTrace();
 	
 	ActiveWeaponMesh = nullptr;
+	
+	PrevLocation = FVector::ZeroVector;
+	PrevLocation_2 = FVector::ZeroVector;
 }
 
 void UPlayerCombatComponent::PlayHitCameraShake(TSubclassOf<UCameraShakeBase> ShakeClass)
@@ -472,4 +643,50 @@ void UPlayerCombatComponent::EndPostRigid()
 	GetWorld()->GetTimerManager().ClearTimer(RigidTimerHandle);
 	
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("硬直解除"));
+}
+
+bool UPlayerCombatComponent::PlayDeathMontage()
+{
+	if (!PlayerChar || !DeathDataAsset)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("そもそもPlayDeathMontageできてない"));
+		return false;
+	}
+	
+	// 死亡AMを取得
+	UAnimMontage* Montage = DeathDataAsset->DeathInfo.DeathMontage;
+	if (!Montage)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Montageをセットできてない"));
+		return false;
+	}
+	
+	UAnimInstance* AnimInstance = PlayerChar->GetMesh()->GetAnimInstance();
+	if (!AnimInstance)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("AnimInstanceを取得出来てない"));
+		return false;
+	}
+	
+	// 再生
+	PlayerChar->PlayAnimMontage(Montage);
+	
+	// デリゲートの設定
+	FOnMontageEnded EndedDelegate;
+	EndedDelegate.BindUObject(this, &UPlayerCombatComponent::OnDeathMontageEnded);
+	AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
+	
+	return true;
+}
+
+void UPlayerCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (bInterrupted)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AMが中断された！"));
+	}
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AM終了が呼ばれた"));
+	
+	OnDeathSequenceFinished.Broadcast();
 }

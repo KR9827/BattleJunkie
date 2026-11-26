@@ -13,6 +13,9 @@ class UInputAction;
 class UPlayerCombatComponent;
 class UMotionWarpingComponent;
 
+// 死亡AM中にABPに通知するデリゲート
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDeathPoseCaptured);
+
 /**
  * 
  */
@@ -32,7 +35,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void ChangePlayerState(EPlayerState NewState);
 	
+	// 死亡した姿勢を保存するために通知する関数
+	void DeathPoseCaptured();
+	// デリゲート
+	UPROPERTY(BlueprintAssignable)
+	FOnDeathPoseCaptured OnDeathPoseCaptured;
+	
 	/* ゲッター関数 */
+	UFUNCTION(BlueprintCallable, Category = "State")
 	FORCEINLINE EPlayerState GetCurrentPlayerState() const { return CurrentPlayerState; }
 	FORCEINLINE FVector GetMoveInput() const { return MoveInput; }
 	
@@ -49,6 +59,12 @@ protected:
     void OnDodge();
     void OnLightAttack();
 	void OnHeavyAttack();
+	
+	// 死亡時の処理
+	UFUNCTION()
+	void OnPlayerDeath();
+	// 死亡AM終了を受け取った時の処理
+	void OnDeathMontageFinished();
 	
 	/* コンポーネント */
 	// MotionWarping
