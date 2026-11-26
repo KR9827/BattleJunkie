@@ -1,8 +1,26 @@
 #include "Characters/PlayerAnimInstance.h"
 
+#include <gsl/pointers>
+
 #include "KismetAnimationLibrary.h"
+#include "Characters/PlayerCharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
+void UPlayerAnimInstance::NativeBeginPlay()
+{
+	Super::NativeBeginPlay();
+	
+	ACharacter* Owner = Cast<ACharacter>(GetOwningActor());
+	if (!Owner) return;
+	
+	APlayerCharacter* Player = Cast<APlayerCharacter>(Owner);
+	if (!Player) return;
+	
+	Player->OnDeathPoseCaptured.AddDynamic(this, &UPlayerAnimInstance::HandleDeathPoseCaptured);
+	
+	bDeathPoseCaptured = false;
+}
 
 void UPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
@@ -37,4 +55,11 @@ void UPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		Direction = RawDirection;
 	}
+}
+
+void UPlayerAnimInstance::HandleDeathPoseCaptured()
+{
+	if (bDeathPoseCaptured) return;
+	
+	bDeathPoseCaptured = true;
 }

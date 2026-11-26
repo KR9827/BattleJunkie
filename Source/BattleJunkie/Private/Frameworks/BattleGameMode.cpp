@@ -6,6 +6,7 @@
 #include "Characters/BaseCharacter.h"
 #include "Characters/EnemyBossAIController.h"
 #include "Characters/EnemyBossCharacter.h"
+#include "Components/PlayerCombatComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 ABattleGameMode::ABattleGameMode()
@@ -45,7 +46,15 @@ void ABattleGameMode::StartSequence()
 	}
 	
 	// デリゲートを登録
-	PlayerChar->OnDeath.AddDynamic(this, &ABattleGameMode::OnPlayerDefeated);
+	UPlayerCombatComponent* PlayerCombatComp = Cast<UPlayerCombatComponent>(PlayerChar->GetCombatComponent());
+	if (PlayerCombatComp)
+	{
+		PlayerCombatComp->OnDeathSequenceFinished.AddUObject(this, &ABattleGameMode::OnPlayerDefeated);
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("OnDeathSequenceFinishedに登録出来てない"));
+	}
 		
 	// プレイヤーの操作を受け付けない
 	APlayerController* PC = Cast<APlayerController>(PlayerChar->GetController());
@@ -196,15 +205,17 @@ void ABattleGameMode::OnPlayerDefeated()
 		}
 	}
 	
-	GetWorldTimerManager().SetTimer(
-		FailedMenuHandle,
-		FTimerDelegate::CreateLambda([this]()
-		{
-			NotifyResult(false);
-		}),														// ラムダ式
-		FailedMenuDelay,
-		false
-	);
+	NotifyResult(false);
+	
+	//GetWorldTimerManager().SetTimer(
+	//	FailedMenuHandle,
+	//	FTimerDelegate::CreateLambda([this]()
+	//	{
+	//		NotifyResult(false);
+	//	}),														// ラムダ式
+	//	FailedMenuDelay,
+	//	false
+	//);
 }
 
 void ABattleGameMode::NotifyResult(bool bCleared)

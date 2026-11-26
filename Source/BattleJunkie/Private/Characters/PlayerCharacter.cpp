@@ -7,6 +7,8 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "MotionWarpingComponent.h"
+#include "Characters/MyPlayerController.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
 APlayerCharacter::APlayerCharacter()
@@ -47,6 +49,7 @@ void APlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	OnDeath.AddDynamic(this, &APlayerCharacter::OnPlayerDeath);
 }
 
 UBaseCombatComponent* APlayerCharacter::GetCombatComponent() const
@@ -168,4 +171,47 @@ void APlayerCharacter::OnHeavyAttack()
 	{
 		PlayerCombatComponent->PerformHeavyAttack();
 	}
+}
+
+void APlayerCharacter::OnPlayerDeath()
+{
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("OnPlayerDeathが呼ばれた"));
+	
+	// 状態を死亡にする
+	ChangePlayerState(EPlayerState::Dead);
+	
+	// プレイヤーの操作を無効にする
+	if (AMyPlayerController* PC = Cast<AMyPlayerController>(GetController()))
+	{
+		DisableInput(PC);
+	}
+	
+	// 移動を停止
+	GetCharacterMovement()->StopMovementImmediately();		// 移動速度を停止
+	GetCharacterMovement()->DisableMovement();				// 移動を無効化する
+	
+	// 当たり判定を消す
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	
+	// 死亡演出
+	UPlayerCombatComponent* CombatComp = Cast<UPlayerCombatComponent>(GetCombatComponent());
+	if (CombatComp && CombatComp->PlayDeathMontage())
+	{
+		CombatComp->OnDeathSequenceFinished.AddUObject(this, &APlayerCharacter::OnDeathMontageFinished);
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("PlayerCombatComponentを取得できてないか、死亡AMを再生できてない"));
+		//Destroy();
+	}
+}
+
+void APlayerCharacter::OnDeathMontageFinished()
+{
+	//Destroy();
+}
+
+void APlayerCharacter::DeathPoseCaptured()
+{
+	OnDeathPoseCaptured.Broadcast();
 }

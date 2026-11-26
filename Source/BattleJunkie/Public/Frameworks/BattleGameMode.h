@@ -106,9 +106,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Battle|Countdown")
 	int32 CountdownStart = 3;
 	
-	// 敗北してからメニュー出すまでの時間
+	// プレイヤーの死亡AMが終わってからメニュー出すまでの時間
 	UPROPERTY(EditAnywhere, Category = "Battle|Delay")
-	float FailedMenuDelay = 2.0f;
+	float FailedMenuDelay = 1.0f;
 	
 	// タイトルのレベルの名前
 	UPROPERTY(EditAnywhere, Category = "Battle|Name")
