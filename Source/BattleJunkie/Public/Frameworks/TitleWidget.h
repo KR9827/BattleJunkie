@@ -28,7 +28,7 @@ protected:
 	
 	// 遷移する戦闘用レベルの名前
 	UPROPERTY(EditAnywhere, Category = "LevelName")
-	FName BattleLevelName = FName("Example");
+	FName BattleLevelName = FName("Battle");
 	
 	UFUNCTION()
 	void OnStartClicked();
