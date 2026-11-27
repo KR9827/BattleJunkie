@@ -65,20 +65,48 @@ void UPlayerCombatComponent::HandleTakeDamage(float Damage, float StunValue, AAc
 	// 死亡してたら読まない
 	if (PlayerChar->IsDead()) return;
 	
+	// ドッジ中ならキャンセル
+	if (PlayerChar->GetCurrentPlayerState() == EPlayerState::Dodging)
+	{
+		CancelDodge();
+	}
+	
+	// 状態を遷移
+	PlayerChar->ChangePlayerState(EPlayerState::TakeHit);
+	
 	// ここにReactionType、被弾モーション、被弾時のエフェクト、SE再生などの処理を書く
 	
 	
 	// -----------------
 	// 仮の処理
 	// -----------------
-	UAnimInstance* AnimInstance = OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr;
+	UAnimInstance* AnimInstance = PlayerChar->GetMesh()->GetAnimInstance();
 	if (!AnimInstance) return;
 	
 	// 前からの被弾のAM
 	UAnimMontage* SelectMontage = HitReactDataAsset->HitReactInfo.HitReactForwardMontage;
 	if (SelectMontage)
 	{
-		AnimInstance->Montage_Play(SelectMontage);
+		PlayerChar->PlayAnimMontage(SelectMontage);
+	}
+	
+	FOnMontageEnded EndedDelegate;
+	EndedDelegate.BindUObject(this, &UPlayerCombatComponent::OnTakeDamageMontageEnded);
+	AnimInstance->Montage_SetEndDelegate(EndedDelegate, SelectMontage);
+}
+
+void UPlayerCombatComponent::OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+{
+	if (bInterrupted)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("被弾AMが中断された！"));
+	}
+	
+	if (!PlayerChar) return;
+	
+	if (PlayerChar->GetCurrentPlayerState() == EPlayerState::TakeHit)
+	{
+		PlayerChar->ChangePlayerState(EPlayerState::Idle);
 	}
 }
 
@@ -528,9 +556,6 @@ void UPlayerCombatComponent::PerformDodge()
 	CurrentDodgeData = DodgeDataAsset;
 	if (!CurrentDodgeData) return;				// ドッジアセットが無い場合は中断
 	
-	// 状態を遷移する
-	PlayerChar->ChangePlayerState(EPlayerState::Dodging);
-	
 	// 予約やコンボフラグをクリア
 	QueuedAttack = EQueuedAttackType::None;
 	bCanComboNext = false;
@@ -554,10 +579,12 @@ void UPlayerCombatComponent::PerformDodge()
 	
 	// ドッジアニメーションを再生
 	UAnimMontage* SelectMontage = CurrentDodgeData->DodgeInfo.DodgeForwardMontage;
-	if (SelectMontage)
-	{
-		PlayerChar->PlayAnimMontage(SelectMontage);
-	}
+	if (!SelectMontage) return;
+	
+	// 状態を遷移する
+	PlayerChar->ChangePlayerState(EPlayerState::Dodging);
+	// 再生する
+	PlayerChar->PlayAnimMontage(SelectMontage);
 }
 
 // -------------------
@@ -650,6 +677,24 @@ void UPlayerCombatComponent::EndPostRigid()
 	GetWorld()->GetTimerManager().ClearTimer(RigidTimerHandle);
 	
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("硬直解除"));
+}
+
+void UPlayerCombatComponent::CancelDodge()
+{
+	if (!PlayerChar) return;
+	
+	// ルートモーション倍率を標準に戻す
+	OwnerChar->SetAnimRootMotionTranslationScale(1.0f);
+	
+	// ドッジ後硬直のタイマーが動いていれば停止
+	GetWorld()->GetTimerManager().ClearTimer(RigidTimerHandle);
+	
+	bIsPostRigid = false;
+	CurrentDodgeData = nullptr;
+	
+	PlayerChar->ChangePlayerState(EPlayerState::Idle);
+	
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("ドッジキャンセル！"));
 }
 
 bool UPlayerCombatComponent::PlayDeathMontage()
