@@ -73,7 +73,7 @@ void AGolemRock::OnRockOverlap(UPrimitiveComponent* OverlappedComp, AActor* Othe
 	// ヒットSE
 	if (HitSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, HitSound, OtherActor->GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, GetInstigator()->GetActorLocation());
 	}
 }
 

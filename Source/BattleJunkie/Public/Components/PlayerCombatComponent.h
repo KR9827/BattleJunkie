@@ -150,7 +150,10 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Attack")
 	FComboAttackInfo CurrentAttackInfo;
 	
-private:	
+private:
+	// 被弾AM終了時に呼ばれる関数
+	void OnTakeDamageMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	
 	// 後スキ開始
 	void StartPostRigid(float Duration);
 	
@@ -162,6 +165,9 @@ private:
 	
 	// 死亡AMが終了したら呼ばれる関数
 	void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	
+	// ドッジキャンセル時の処理
+	void CancelDodge();
 	
 	// アニメーションが終わって硬直中かのフラグ
 	bool bIsPostRigid = false;
