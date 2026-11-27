@@ -65,7 +65,8 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UBattleMenuWidget> ResultMenu;
 	
-	// エディタ側で設定するIAの入れ物
+	/* エディタ側で設定するIAの入れ物 */
+	// ポーズボタン
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
-	TObjectPtr<UInputAction> PauseAction;
+	TObjectPtr<UInputAction> PauseAction;	
 };

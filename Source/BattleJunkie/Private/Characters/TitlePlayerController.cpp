@@ -22,7 +22,10 @@ void ATitlePlayerController::BeginPlay()
 		
 		FInputModeUIOnly Mode;
 		Mode.SetWidgetToFocus(TitleWidget->TakeWidget());
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		SetInputMode(Mode);
 		bShowMouseCursor = true;
+		
+		TitleWidget->FocusDefaultButton();			// パッド用フォーカス
 	}
 }

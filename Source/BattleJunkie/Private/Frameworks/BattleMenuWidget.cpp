@@ -18,6 +18,18 @@ void UBattleMenuWidget::NativeConstruct()
 	if (TitleButton) TitleButton->OnClicked.AddDynamic(this, &UBattleMenuWidget::OnTitleClicked);
 }
 
+void UBattleMenuWidget::FocusDefaultButton()
+{
+	UE_LOG(LogTemp, Warning, TEXT("FocusDefaultButton: Resume=%d Retry=%d"), ResumeButton != nullptr, RetryButton != nullptr);
+	// 最初に選ばれてるボタン
+	//if (ResumeButton) ResumeButton->SetKeyboardFocus();
+	//else if (RetryButton) RetryButton->SetKeyboardFocus();
+	
+	APlayerController* PC = GetOwningPlayer();
+	if (ResumeButton) ResumeButton->SetUserFocus(PC);
+	else if (RetryButton) RetryButton->SetUserFocus(PC);
+}
+
 void UBattleMenuWidget::SetClearTime(float Seconds)
 {
 	if (TimeText)
