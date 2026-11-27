@@ -202,24 +202,22 @@ void AEnemyBossAIController::ChangeBossState(EBossEnemyState NewState)
 
 void AEnemyBossAIController::DecideAttack()
 {
-	//float RandomVal = FMath::FRandRange(0.0f, 1.0f);
-	//// 60%の確率で通常攻撃
-	//if (RandomVal >= 0.4f)
-	//{
-	//	ChangeBossState(EBossEnemyState::Attack);
-	//}
-	//// 30％の確率でスキル攻撃
-	//else if (RandomVal >= 0.1f)
-	//{
-	//	ChangeBossState(EBossEnemyState::SkillAttack);
-	//}
-	//// 10％の確率でスペシャル攻撃
-	//else
-	//{
-	//	ChangeBossState(EBossEnemyState::SpecialAttack);
-	//}
-	
-	ChangeBossState(EBossEnemyState::SkillAttack);
+	float RandomVal = FMath::FRandRange(0.0f, 1.0f);
+	// 60%の確率で通常攻撃
+	if (RandomVal >= 0.4f)
+	{
+		ChangeBossState(EBossEnemyState::Attack);
+	}
+	// 30％の確率でスキル攻撃
+	else if (RandomVal >= 0.1f)
+	{
+		ChangeBossState(EBossEnemyState::SkillAttack);
+	}
+	// 10％の確率でスペシャル攻撃
+	else
+	{
+		ChangeBossState(EBossEnemyState::SpecialAttack);
+	}
 }
 
 void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
