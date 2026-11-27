@@ -20,6 +20,9 @@ class BATTLEJUNKIE_API UBattleMenuWidget : public UUserWidget
 public:
 	void SetClearTime(float Seconds);
 	
+	// 最初にフォーカスをあてる処理
+	void FocusDefaultButton();
+	
 protected:
 	virtual void NativeConstruct() override;
 	

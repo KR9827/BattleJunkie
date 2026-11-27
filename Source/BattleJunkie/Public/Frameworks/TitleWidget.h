@@ -16,6 +16,10 @@ class BATTLEJUNKIE_API UTitleWidget : public UUserWidget
 {
 	GENERATED_BODY()
 	
+public:
+	// 最初にフォーカスをあてる処理
+	void FocusDefaultButton();
+	
 protected:
 	virtual void NativeConstruct() override;
 	

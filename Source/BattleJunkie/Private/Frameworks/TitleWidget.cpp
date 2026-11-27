@@ -12,7 +12,15 @@ void UTitleWidget::NativeConstruct()
 	// 各ボタンをクリックした時の処理
 	if (StartButton) StartButton->OnClicked.AddDynamic(this, &UTitleWidget::OnStartClicked);
 	if (QuitButton) QuitButton->OnClicked.AddDynamic(this, &UTitleWidget::OnQuitClicked);
+}
+
+void UTitleWidget::FocusDefaultButton()
+{
+	// 最初に選ばれてるボタン
+	//if (StartButton) StartButton->SetKeyboardFocus();
 	
+	APlayerController* PC = GetOwningPlayer();
+	if (StartButton) StartButton->SetUserFocus(PC);
 }
 
 void UTitleWidget::OnStartClicked()

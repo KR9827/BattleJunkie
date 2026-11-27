@@ -122,13 +122,19 @@ void AMyPlayerController::OnPausePressed()
 	if (!GM || GM->GetBattlePhase() != EBattlePhase::Playing || !PauseMenuClass) return;
 	
 	PauseMenu = CreateWidget<UBattleMenuWidget>(this, PauseMenuClass);
+	if (!PauseMenu) return;
+	
 	PauseMenu->AddToViewport(100);
+	
 	UGameplayStatics::SetGamePaused(this, true);
 	
 	FInputModeGameAndUI Mode;
 	Mode.SetWidgetToFocus(PauseMenu->TakeWidget());
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(Mode);
 	bShowMouseCursor = true;
+	
+	PauseMenu->FocusDefaultButton();			// パッド用フォーカス
 }
 
 void AMyPlayerController::ClosePauseMenu()
@@ -163,4 +169,6 @@ void AMyPlayerController::HandleResultRequested(bool bCleared)
 	Mode.SetWidgetToFocus(ResultMenu->TakeWidget());
 	SetInputMode(Mode);
 	bShowMouseCursor = true;
+	
+	ResultMenu->FocusDefaultButton();			// パッド用フォーカス
 }
