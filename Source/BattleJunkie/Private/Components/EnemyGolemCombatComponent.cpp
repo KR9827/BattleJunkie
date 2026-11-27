@@ -343,7 +343,7 @@ void UEnemyGolemCombatComponent::TickAttackTrace()
 				
 				if (HitActor->Implements<UDamageableInterface>())
 				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, 0.0f, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
@@ -491,7 +491,7 @@ void UEnemyGolemCombatComponent::ExecuteImpactTrace()
 				
 				if (HitActor->Implements<UDamageableInterface>())
 				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, 0.0f, CurrentAttackInfo.Damage, OwnerChar, CurrentAttackInfo.HitReaction);
+					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
