@@ -346,6 +346,12 @@ void UEnemyGolemCombatComponent::TickAttackTrace()
 					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
 				}
 				
+				// ヒットSE処理
+				if (CurrentAttackInfo.HitSound)
+				{
+					UGameplayStatics::PlaySoundAtLocation(this, CurrentAttackInfo.HitSound, Hit.ImpactPoint);
+				}
+				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
 				
 				// カメラシェイクを再生
@@ -492,6 +498,12 @@ void UEnemyGolemCombatComponent::ExecuteImpactTrace()
 				if (HitActor->Implements<UDamageableInterface>())
 				{
 					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
+				}
+				
+				// ヒットSE処理
+				if (CurrentAttackInfo.HitSound)
+				{
+					UGameplayStatics::PlaySoundAtLocation(this, CurrentAttackInfo.HitSound, HitActor->GetActorLocation());
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));

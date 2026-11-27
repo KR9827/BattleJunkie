@@ -58,4 +58,8 @@ protected:
 	// スポーンしてから消えるまでの時間
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time")
 	float LifeTime = 10.0f;
+	
+	// ヒットSE
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	TObjectPtr<USoundBase> HitSound = nullptr;
 };

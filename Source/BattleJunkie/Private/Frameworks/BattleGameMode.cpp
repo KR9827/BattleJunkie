@@ -6,6 +6,7 @@
 #include "Characters/BaseCharacter.h"
 #include "Characters/EnemyBossAIController.h"
 #include "Characters/EnemyBossCharacter.h"
+#include "Components/AudioComponent.h"
 #include "Components/PlayerCombatComponent.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -72,6 +73,9 @@ void ABattleGameMode::StartSequence()
 		1.0f,
 		true								// 1秒ごとに関数を呼ぶことでカウントダウンしていく
 	);
+	
+	// BGMを再生
+	PlayBGM(BattleBGM);
 }
 
 void ABattleGameMode::CountdownTick()
@@ -220,6 +224,16 @@ void ABattleGameMode::OnPlayerDefeated()
 
 void ABattleGameMode::NotifyResult(bool bCleared)
 {
+	// 戦闘BGMからリザルトBGMに変更する
+	if (bCleared)
+	{
+		PlayBGM(WinBGM);
+	}
+	else
+	{
+		PlayBGM(LoseBGM);
+	}
+	
 	// 戦闘が終わったことを通知する
 	OnResultRequested.Broadcast(bCleared);
 	
@@ -237,4 +251,24 @@ void ABattleGameMode::ReturnToTitle()
 {
 	UGameplayStatics::SetGamePaused(this, false);
 	UGameplayStatics::OpenLevel(this, TitleLevelName);
+}
+
+void ABattleGameMode::PlayBGM(USoundBase* BGM)
+{
+	if (!BGM) return;
+	
+	// 現在のBGMをストップ
+	StopBGM();
+	
+	// 新しいBGMを再生して、保持
+	CurrentBGM = UGameplayStatics::SpawnSound2D(this, BGM);
+}
+
+void ABattleGameMode::StopBGM()
+{
+	if (CurrentBGM)
+	{
+		CurrentBGM->Stop();
+		CurrentBGM = nullptr;
+	}
 }
