@@ -6,6 +6,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Interfaces/DamageableInterface.h"
 #include "Enum/HitReactionType.h"
+#include "Kismet/GameplayStatics.h"
 
 
 AGolemRock::AGolemRock()
@@ -67,6 +68,12 @@ void AGolemRock::OnRockOverlap(UPrimitiveComponent* OverlappedComp, AActor* Othe
 	{
 		IDamageableInterface::Execute_ApplyDamage(OtherActor, Damage, 0.0f, GetInstigator(), HitReaction);			// インターフェースでダメージを与える
 		Destroy();			// プレイヤーに当たったら即消える
+	}
+	
+	// ヒットSE
+	if (HitSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, OtherActor->GetActorLocation());
 	}
 }
 

@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "DataAsset/PlayerComboDataAsset.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 UPlayerCombatComponent::UPlayerCombatComponent()
 {
@@ -350,6 +351,12 @@ void UPlayerCombatComponent::TraceWeapon(UStaticMeshComponent* WeaponMesh, FName
 				if (HitActor->Implements<UDamageableInterface>())
 				{
 					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, CurrentAttackInfo.StunDamage, OwnerChar, CurrentAttackInfo.HitReaction);
+				}
+				
+				// ヒットSE
+				if (CurrentAttackInfo.HitSound)
+				{
+					UGameplayStatics::PlaySoundAtLocation(this, CurrentAttackInfo.HitSound, Hit.ImpactPoint);
 				}
 				
 				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));

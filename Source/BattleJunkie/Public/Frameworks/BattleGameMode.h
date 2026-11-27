@@ -94,6 +94,11 @@ protected:
 	// ボスが消えた時の処理
 	void OnBossRemoved();
 	
+	// BGMを再生する処理
+	void PlayBGM(USoundBase* BGM);
+	// BGMを止める処理
+	void StopBGM();
+	
 	// ボスキャラのクラス
 	UPROPERTY(EditAnywhere, Category = "Battle|Class")
 	TSubclassOf<AEnemyBossCharacter> BossClass;
@@ -131,4 +136,18 @@ protected:
 	// キャラの弱ポインタ
 	TWeakObjectPtr<ABaseCharacter> PlayerChar;
 	TWeakObjectPtr<AEnemyBossCharacter> Boss;
+	
+	/* BGM */
+	// 戦闘BGM
+	UPROPERTY(EditAnywhere, Category = "Sounds|BGM")
+	TObjectPtr<USoundBase> BattleBGM;
+	// 勝利BGM
+	UPROPERTY(EditAnywhere, Category = "Sounds|BGM")
+	TObjectPtr<USoundBase> WinBGM;
+	// 敗北BGM
+	UPROPERTY(EditAnywhere, Category = "Sounds|BGM")
+	TObjectPtr<USoundBase> LoseBGM;
+	// 今再生中のBGMを保持
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> CurrentBGM;
 };
