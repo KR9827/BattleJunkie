@@ -202,7 +202,36 @@ void AEnemyBossAIController::ChangeBossState(EBossEnemyState NewState)
 
 void AEnemyBossAIController::DecideAttack()
 {
+	if (!EnemyBossChar) return;
+	
+	const float CurrentHP = EnemyBossChar->GetCurrentHP();
+	const float MaxHP = EnemyBossChar->GetMaxHP();
+	
+	if (!bTriggerHalfHP && MaxHP > 0.0f && CurrentHP <= MaxHP * 0.5f)
+	{
+		bTriggerHalfHP = true;
+		ChangeBossState(EBossEnemyState::SpecialAttack);
+		return;
+	}
+	
 	float RandomVal = FMath::FRandRange(0.0f, 1.0f);
+	
+	if (!bTriggerHalfHP)
+	{
+		// 70%の確率で通常攻撃
+		if (RandomVal >= 0.3f)
+		{
+			ChangeBossState(EBossEnemyState::Attack);
+		}
+		// 30％の確率でスキル攻撃
+		else
+		{
+			ChangeBossState(EBossEnemyState::SkillAttack);
+		}
+		
+		return;
+	}
+	
 	// 60%の確率で通常攻撃
 	if (RandomVal >= 0.4f)
 	{

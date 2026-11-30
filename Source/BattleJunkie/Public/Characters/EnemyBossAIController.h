@@ -110,6 +110,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category ="Distance")
 	float DistanceToPlayer = 0.0f;
 	
+	// スペシャル攻撃も出すようになるフラグ
+	bool bTriggerHalfHP = false;
+	
 	// スタンを受け取るデリゲート
 	FDelegateHandle BossStunnedHandle;
 	
