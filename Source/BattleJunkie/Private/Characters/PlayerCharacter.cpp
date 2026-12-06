@@ -10,6 +10,7 @@
 #include "Characters/MyPlayerController.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Frameworks/BattleGameUserSettings.h"
 
 APlayerCharacter::APlayerCharacter()
 {
@@ -141,11 +142,18 @@ void APlayerCharacter::Look(const FInputActionValue& Value)
 	// マウスの移動量を受け取る
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 	
+	float Sensitivity = 1.0f;
+	if (UBattleGameUserSettings* S = UBattleGameUserSettings::Get())
+	{
+		Sensitivity = S->GetCameraSensitivity();
+	}
+	float Scale = CameraRotationSpeed * Sensitivity;
+	
 	if (Controller)
 	{
 		// コントローラーに回転の入力を直接流し込む
-		AddControllerYawInput(LookAxisVector.X * CameraRotationSpeed);
-		AddControllerPitchInput(LookAxisVector.Y * -CameraRotationSpeed);
+		AddControllerYawInput(LookAxisVector.X * Scale);
+		AddControllerPitchInput(LookAxisVector.Y * -Scale);
 	}
 }
 
