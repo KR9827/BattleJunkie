@@ -7,7 +7,7 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/EnemyBossCharacter.h"
 #include "Characters/PlayerCharacter.h"
-#include "Components/EnemyGolemCombatComponent.h"
+#include "Components/EnemyBossCombatComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
 
@@ -24,8 +24,8 @@ void AEnemyBossAIController::OnPossess(APawn* InPawn)
 	EnemyBossChar = Cast<AEnemyBossCharacter>(InPawn);
 	if (!EnemyBossChar) return;
 	
-	EnemyGolemCombatComponent = Cast<UEnemyGolemCombatComponent>(EnemyBossChar->GetCombatComponent());
-	if (!EnemyGolemCombatComponent) return;
+	BossCombatComponent = Cast<UEnemyBossCombatComponent>(EnemyBossChar->GetCombatComponent());
+	if (!BossCombatComponent) return;
 	
 	// デリゲートを登録する
 	BossStunnedHandle = EnemyBossChar->OnBossStunned.AddUObject(this, &AEnemyBossAIController::HandleBossStunned);
@@ -44,7 +44,7 @@ void AEnemyBossAIController::OnPossess(APawn* InPawn)
 	}
 	
 	// 距離をランダムで定める
-	CombatRange = FMath::FRandRange(EnemyGolemCombatComponent->GetCombatRangeMin(), EnemyGolemCombatComponent->GetCombatRangeMax());
+	CombatRange = FMath::FRandRange(BossCombatComponent->GetCombatRangeMin(), BossCombatComponent->GetCombatRangeMax());
 }
 
 void AEnemyBossAIController::BeginPlay()
@@ -54,13 +54,14 @@ void AEnemyBossAIController::BeginPlay()
 
 void AEnemyBossAIController::OnUnPossess()
 {
-	if (!EnemyBossChar) return;
-	
-	// デリゲートを解除
-	EnemyBossChar->OnBossStunned.Remove(BossStunnedHandle);
-	BossStunnedHandle.Reset();
-	EnemyBossChar->OnBossStagger.Remove(BossStaggerHandle);
-	BossStaggerHandle.Reset();
+	if (EnemyBossChar)
+	{
+		// デリゲートを解除
+        EnemyBossChar->OnBossStunned.Remove(BossStunnedHandle);
+        BossStunnedHandle.Reset();
+        EnemyBossChar->OnBossStagger.Remove(BossStaggerHandle);
+        BossStaggerHandle.Reset();
+	}
 	
 	Super::OnUnPossess();
 }
@@ -127,17 +128,22 @@ void AEnemyBossAIController::OnTargetDetected(AActor* Actor, FAIStimulus Stimulu
 	}
 }
 
+AActor* AEnemyBossAIController::GetTargetActor()
+{
+	return Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
+}
+
 void AEnemyBossAIController::UpdateDistance()
 {
 	APawn* MyPawn = GetPawn();
 	if (!MyPawn) return;
 	
 	// BBから現在のターゲットを取得
-	AActor* Target = Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
-	if (!Target) return;
+	AActor* TargetActor = GetTargetActor();
+	if (!TargetActor) return;
 	
 	// プレイヤーとの距離を計算
-	DistanceToPlayer = FVector::Dist(MyPawn->GetActorLocation(), Target->GetActorLocation());
+	DistanceToPlayer = FVector::Dist(MyPawn->GetActorLocation(), TargetActor->GetActorLocation());
 	
 	// 距離を渡す
 	//UpdateStateFromDistance(Distance);
@@ -202,114 +208,143 @@ void AEnemyBossAIController::ChangeBossState(EBossEnemyState NewState)
 
 void AEnemyBossAIController::DecideAttack()
 {
-	if (!EnemyBossChar) return;
-	
-	const float CurrentHP = EnemyBossChar->GetCurrentHP();
-	const float MaxHP = EnemyBossChar->GetMaxHP();
-	
-	if (!bTriggerHalfHP && MaxHP > 0.0f && CurrentHP <= MaxHP * 0.5f)
-	{
-		bTriggerHalfHP = true;
-		ChangeBossState(EBossEnemyState::SpecialAttack);
-		return;
-	}
-	
-	float RandomVal = FMath::FRandRange(0.0f, 1.0f);
-	
-	if (!bTriggerHalfHP)
-	{
-		// 70%の確率で通常攻撃
-		if (RandomVal >= 0.3f)
-		{
-			ChangeBossState(EBossEnemyState::Attack);
-		}
-		// 30％の確率でスキル攻撃
-		else
-		{
-			ChangeBossState(EBossEnemyState::SkillAttack);
-		}
-		
-		return;
-	}
-	
-	// 60%の確率で通常攻撃
-	if (RandomVal >= 0.4f)
-	{
-		ChangeBossState(EBossEnemyState::Attack);
-	}
-	// 30％の確率でスキル攻撃
-	else if (RandomVal >= 0.1f)
-	{
-		ChangeBossState(EBossEnemyState::SkillAttack);
-	}
-	// 10％の確率でスペシャル攻撃
-	else
-	{
-		ChangeBossState(EBossEnemyState::SpecialAttack);
-	}
+	//if (!EnemyBossChar) return;
+	//
+	//const float CurrentHP = EnemyBossChar->GetCurrentHP();
+	//const float MaxHP = EnemyBossChar->GetMaxHP();
+	//
+	//if (!bTriggerHalfHP && MaxHP > 0.0f && CurrentHP <= MaxHP * 0.5f)
+	//{
+	//	bTriggerHalfHP = true;
+	//	ChangeBossState(EBossEnemyState::SpecialAttack);
+	//	return;
+	//}
+	//
+	//float RandomVal = FMath::FRandRange(0.0f, 1.0f);
+	//
+	//if (!bTriggerHalfHP)
+	//{
+	//	// 70%の確率で通常攻撃
+	//	if (RandomVal >= 0.3f)
+	//	{
+	//		ChangeBossState(EBossEnemyState::Attack);
+	//	}
+	//	// 30％の確率でスキル攻撃
+	//	else
+	//	{
+	//		ChangeBossState(EBossEnemyState::SkillAttack);
+	//	}
+	//	
+	//	return;
+	//}
+	//
+	//// 60%の確率で通常攻撃
+	//if (RandomVal >= 0.4f)
+	//{
+	//	ChangeBossState(EBossEnemyState::Attack);
+	//}
+	//// 30％の確率でスキル攻撃
+	//else if (RandomVal >= 0.1f)
+	//{
+	//	ChangeBossState(EBossEnemyState::SkillAttack);
+	//}
+	//// 10％の確率でスペシャル攻撃
+	//else
+	//{
+	//	ChangeBossState(EBossEnemyState::SpecialAttack);
+	//}
 }
 
 void AEnemyBossAIController::ApplyMovementByState(EBossEnemyState State)
 {
-	AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(GetPawn());
-	if (!Boss) return;
-	UCharacterMovementComponent* MoveComp = Boss->GetCharacterMovement();
-	if (!MoveComp) return;
-	
-	AActor* TargetActor = Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
-	
-	switch (State)
+	//AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(GetPawn());
+	//if (!Boss) return;
+	//UCharacterMovementComponent* MoveComp = Boss->GetCharacterMovement();
+	//if (!MoveComp) return;
+	//
+	////AActor* TargetActor = Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
+	//
+	//switch (State)
+	//{
+	//case EBossEnemyState::Dead:
+	//	MoveComp->MaxWalkSpeed = 0.0f;
+	//	MoveComp->DisableMovement();
+	//	ClearFocus(EAIFocusPriority::Gameplay);
+	//	break;
+	//	
+	//case EBossEnemyState::Stagger:
+	//case EBossEnemyState::Stun:
+	//	SetMovementFacingDirection(Boss, MoveComp, 0.0f);
+	//	
+	//	//MoveComp->MaxWalkSpeed = 0.0f;
+	//	//MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
+	//	//Boss->bUseControllerRotationYaw = false;
+	//	//ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
+	//	
+	//	break;
+	//	
+	//case EBossEnemyState::Reposition:	
+	//	SetMovementFacingDirection(Boss, MoveComp, RepositionMoveSpeed);
+	//	
+	//	//MoveComp->MaxWalkSpeed = RepositionMoveSpeed;
+	//	//MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
+	//	//Boss->bUseControllerRotationYaw = false;
+	//	//ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
+	//	
+	//	break;
+	//	
+	//case EBossEnemyState::Combat:
+	//case EBossEnemyState::Attack:
+	//case EBossEnemyState::SkillAttack:
+	//	SetMovementFacingTarget(Boss, MoveComp, AttackMoveSpeed);
+	//	
+	//	//MoveComp->MaxWalkSpeed = AttackMoveSpeed;
+	//	//MoveComp->bOrientRotationToMovement = false;
+	//	//Boss->bUseControllerRotationYaw = true;
+	//	//if (TargetActor)
+	//	//{
+	//	//	SetFocus(TargetActor);
+	//	//}
+	//	
+	//	break;
+	//	
+	//case EBossEnemyState::SpecialAttack:
+	//	RepositionMoveSpeed(Boss, MoveComp, AttackMoveSpeed);
+	//	
+	//	//MoveComp->MaxWalkSpeed = AttackMoveSpeed;
+	//	//MoveComp->bOrientRotationToMovement = true;
+	//	//Boss->bUseControllerRotationYaw = false;
+	//	//ClearFocus(EAIFocusPriority::Gameplay);
+	//	break;
+	//	
+	//default:
+	//	RepositionMoveSpeed(Boss, MoveComp, ChaseMoveSpeed);
+	//	
+	//	//MoveComp->MaxWalkSpeed = ChaseMoveSpeed;
+	//	//MoveComp->bOrientRotationToMovement = true;
+	//	//Boss->bUseControllerRotationYaw = false;
+	//	//ClearFocus(EAIFocusPriority::Gameplay);
+	//	
+	//	break;
+	//}
+}
+
+void AEnemyBossAIController::SetMovementFacingDirection(AEnemyBossCharacter* Boss, UCharacterMovementComponent* MoveComp, float Speed)
+{
+	MoveComp->MaxWalkSpeed = Speed;
+	MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
+	Boss->bUseControllerRotationYaw = false;
+	ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
+}
+
+void AEnemyBossAIController::SetMovementFacingTarget(AEnemyBossCharacter* Boss, UCharacterMovementComponent* MoveComp, float Speed, AActor* TargetActor)
+{
+	MoveComp->MaxWalkSpeed = Speed;
+	MoveComp->bOrientRotationToMovement = false;
+	Boss->bUseControllerRotationYaw = true;
+	if (TargetActor)
 	{
-	case EBossEnemyState::Dead:
-		MoveComp->MaxWalkSpeed = 0.0f;
-		MoveComp->DisableMovement();
-		ClearFocus(EAIFocusPriority::Gameplay);
-		break;
-		
-	case EBossEnemyState::Stagger:
-	case EBossEnemyState::Stun:
-		MoveComp->MaxWalkSpeed = 0.0f;
-		MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
-		Boss->bUseControllerRotationYaw = false;
-		ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
-		
-		break;
-		
-	case EBossEnemyState::Reposition:	
-		MoveComp->MaxWalkSpeed = RepositionMoveSpeed;
-		MoveComp->bOrientRotationToMovement = true;		// 移動方向を向く
-		Boss->bUseControllerRotationYaw = false;
-		ClearFocus(EAIFocusPriority::Gameplay);			// プレイヤーへの注視をしない
-		
-		break;
-		
-	case EBossEnemyState::Combat:
-	case EBossEnemyState::Attack:
-	case EBossEnemyState::SkillAttack:
-		MoveComp->MaxWalkSpeed = AttackMoveSpeed;
-		MoveComp->bOrientRotationToMovement = false;
-		Boss->bUseControllerRotationYaw = true;
-		if (TargetActor)
-		{
-			SetFocus(TargetActor);
-		}
-		
-		break;
-		
-	case EBossEnemyState::SpecialAttack:
-		MoveComp->MaxWalkSpeed = AttackMoveSpeed;
-		MoveComp->bOrientRotationToMovement = true;
-		Boss->bUseControllerRotationYaw = false;
-		ClearFocus(EAIFocusPriority::Gameplay);
-		break;
-		
-	default:
-		MoveComp->MaxWalkSpeed = ChaseMoveSpeed;
-		MoveComp->bOrientRotationToMovement = true;
-		Boss->bUseControllerRotationYaw = false;
-		ClearFocus(EAIFocusPriority::Gameplay);
-		
-		break;
+		SetFocus(TargetActor);
 	}
 }
 
@@ -318,7 +353,7 @@ void AEnemyBossAIController::MoveAroundPlayer()
 	if (!EnemyBossChar) return;
 	
 	// 対象のプレイヤーをBBから取得
-	AActor* TargetActor = Cast<AActor>(GetBBChecked()->GetValueAsObject(TargetActorKeyName));
+	AActor* TargetActor = GetTargetActor();
 	if (!TargetActor) return;
 	
 	// 自分と対象ターゲットの位置を取得
@@ -334,7 +369,7 @@ void AEnemyBossAIController::MoveAroundPlayer()
 	float AngleDegree = FMath::FRandRange(-45.0f, 45.0f);
 	FVector RotatedVector = ToCurrent.RotateAngleAxis(AngleDegree, FVector(0.0f, 0.0f, 1.0f));
 	// ベクトルの長さを指定の半径に調整する
-	float Radius = FMath::FRandRange(EnemyGolemCombatComponent->GetCombatRangeMin(), EnemyGolemCombatComponent->GetCombatRangeMax());
+	float Radius = FMath::FRandRange(BossCombatComponent->GetCombatRangeMin(), BossCombatComponent->GetCombatRangeMax());
 	RotatedVector.Normalize();
 	RotatedVector *= Radius;
 	// 移動先の座標
@@ -360,44 +395,46 @@ void AEnemyBossAIController::MoveAroundPlayer()
 
 void AEnemyBossAIController::DecideNextAction()
 {	
-	// プレイヤーとの距離が指定の値より遠かったら移動
-	if (DistanceToPlayer >= CombatRange)
-	{
-		ChangeBossState(EBossEnemyState::Reposition);
-		
-		// デバログ
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("距離遠いから移動..."));
-	}
-	
-	// まだクールタイム中なら移動する
-	if (!CanAttack())
-	{
-		ChangeBossState(EBossEnemyState::Reposition);
-		
-		// デバログ
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("まだクールダウン中..."));
-		
-		return;
-	}
-	
-	// ===== 攻撃可能の時 =====
-	float RandomValue = FMath::FRandRange(0.0f, 1.0f);
-	if (RandomValue >= 0.2f)
-	{
-		// 攻撃を選択
-		DecideAttack();
-		
-		// デバログ
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("次の行動は攻撃！"));
-	}
-	else
-	{
-		// 移動する
-		ChangeBossState(EBossEnemyState::Reposition);
-		
-		// デバログ
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("次の行動は移動"));
-	}	
+	//// プレイヤーとの距離が指定の値より遠かったら移動
+	//if (DistanceToPlayer >= CombatRange)
+	//{
+	//	ChangeBossState(EBossEnemyState::Reposition);
+	//	
+	//	// デバログ
+	//	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("距離遠いから移動..."));
+	//	
+	//	return;
+	//}
+	//
+	//// まだクールタイム中なら移動する
+	//if (!CanAttack())
+	//{
+	//	ChangeBossState(EBossEnemyState::Reposition);
+	//	
+	//	// デバログ
+	//	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("まだクールダウン中..."));
+	//	
+	//	return;
+	//}
+	//
+	//// ===== 攻撃可能の時 =====
+	//float RandomValue = FMath::FRandRange(0.0f, 1.0f);
+	//if (RandomValue >= 0.2f)
+	//{
+	//	// 攻撃を選択
+	//	DecideAttack();
+	//	
+	//	// デバログ
+	//	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("次の行動は攻撃！"));
+	//}
+	//else
+	//{
+	//	// 移動する
+	//	ChangeBossState(EBossEnemyState::Reposition);
+	//	
+	//	// デバログ
+	//	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("次の行動は移動"));
+	//}	
 }
 
 void AEnemyBossAIController::StartAttackCooldown()

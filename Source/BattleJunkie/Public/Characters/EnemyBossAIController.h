@@ -7,11 +7,12 @@
 #include "EnemyBossAIController.generated.h"
 
 class AEnemyBossCharacter;
-class UEnemyGolemCombatComponent;
+class UEnemyBossCombatComponent;
 struct FAIStimulus;
 enum class EBossEnemyState : uint8;
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
+class UCharacterMovementComponent;
 
 /**
  * 一旦、継承はおいといて、べた書きする
@@ -27,9 +28,8 @@ public:
 	/* キャッシュ用 */
 	UPROPERTY()
 	TObjectPtr<AEnemyBossCharacter> EnemyBossChar;
-	
 	UPROPERTY()
-	TObjectPtr<UEnemyGolemCombatComponent> EnemyGolemCombatComponent;
+	TObjectPtr<UEnemyBossCombatComponent> BossCombatComponent;
 	
 	// 状態を変える関数
 	UFUNCTION()
@@ -37,7 +37,7 @@ public:
 	
 	// 攻撃を決める(BTTにしてBTで呼ぶ)
 	UFUNCTION(BlueprintCallable, Category = Attack)
-	void DecideAttack();
+	virtual void DecideAttack();
 	
 	// プレイヤーの回りを動く計算処理
 	virtual void MoveAroundPlayer() override;
@@ -48,7 +48,7 @@ public:
 	
 	// BTTで呼ぶ、次の行動選択の関数
 	UFUNCTION()
-	void DecideNextAction();
+	virtual void DecideNextAction();
 	
 	// クールダウンのカウント開始
 	UFUNCTION()
@@ -83,7 +83,11 @@ protected:
 	virtual void UpdateStateFromDistance(float Distance) override;
 	
 	// 状態による動きの変化
-	void ApplyMovementByState(EBossEnemyState State);
+	virtual void ApplyMovementByState(EBossEnemyState State);
+	// プレイヤーを注視しながら動く
+	virtual void SetMovementFacingTarget(AEnemyBossCharacter* Boss, UCharacterMovementComponent* MoveComp, float Speed, AActor* TargetActor);
+	// 移動方向を見ながら動く
+	virtual void SetMovementFacingDirection(AEnemyBossCharacter* Boss, UCharacterMovementComponent* MoveComp, float Speed);
 	
 	// クールダウンが終わって攻撃可能かどうかのフラグ
 	bool CanAttack() const;
@@ -93,6 +97,9 @@ protected:
 	
 	// よろけした時に状態を遷移する
 	void HandleBossStagger();
+	
+	// TargetActorをBBから取得する
+	AActor* GetTargetActor();
 	
 	/* 変数 */
 	// 攻撃DAから後隙の時間をもらい保持する
@@ -110,14 +117,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category ="Distance")
 	float DistanceToPlayer = 0.0f;
 	
-	// スペシャル攻撃も出すようになるフラグ
-	bool bTriggerHalfHP = false;
-	
 	// スタンを受け取るデリゲート
 	FDelegateHandle BossStunnedHandle;
 	
 	// よろけを受け取るデリゲート
 	FDelegateHandle BossStaggerHandle;
-	
-private:
 };
