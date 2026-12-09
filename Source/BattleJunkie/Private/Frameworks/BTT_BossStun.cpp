@@ -5,7 +5,7 @@
 #include "AIController.h"
 #include "Characters/EnemyBossAIController.h"
 #include "Characters/EnemyBossCharacter.h"
-#include "Components/EnemyGolemCombatComponent.h"
+#include "Components/EnemyBossCombatComponent.h"
 
 UBTT_BossStun::UBTT_BossStun()
 {
@@ -22,25 +22,25 @@ EBTNodeResult::Type UBTT_BossStun::ExecuteTask(UBehaviorTreeComponent& OwnerComp
 	AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(MyController->GetPawn());
 	if (!Boss) return EBTNodeResult::Failed;
 	
-	UEnemyGolemCombatComponent* CombatComponent = Cast<UEnemyGolemCombatComponent>(Boss->GetCombatComponent());
+	UEnemyBossCombatComponent* CombatComponent = Cast<UEnemyBossCombatComponent>(Boss->GetCombatComponent());
 	if (!CombatComponent) return EBTNodeResult::Failed;
 	
 	// キャッシュに保持（終了時にタスクを完了させるため）
 	CachedOwnerComp = &OwnerComp;
-	GolemCombatComponent = CombatComponent;
+	BossCombatComponent = CombatComponent;
 	
 	// スタン終了通知を登録
-	StunFinishedHandle = GolemCombatComponent->OnStunFinished.AddUObject(
+	StunFinishedHandle = BossCombatComponent->OnStunFinished.AddUObject(
 		this,
 		&UBTT_BossStun::OnStunFinished
 	);
 	
 	// スタン処理を実行
-	if (!GolemCombatComponent->ExecuteStun())
+	if (!BossCombatComponent->ExecuteStun())
 	{
-		GolemCombatComponent->OnStunFinished.Remove(StunFinishedHandle);		// 登録を解除
+		BossCombatComponent->OnStunFinished.Remove(StunFinishedHandle);			// 登録を解除
 		CachedOwnerComp.Reset();												// nullptrに変える
-		GolemCombatComponent.Reset();
+		BossCombatComponent.Reset();
 		return EBTNodeResult::Failed;
 	}
 	
@@ -54,7 +54,7 @@ void UBTT_BossStun::OnStunFinished()
 	if (!OwnerComp) return;
 	
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent* CombatComponent = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent* CombatComponent = BossCombatComponent.Get())
 	{
 		CombatComponent->OnStunFinished.Remove(StunFinishedHandle);
 	}
@@ -67,7 +67,7 @@ void UBTT_BossStun::OnStunFinished()
 	}
 	
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 	
 	
 	// BTに終了を伝える
@@ -80,14 +80,14 @@ void UBTT_BossStun::OnStunFinished()
 EBTNodeResult::Type UBTT_BossStun::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	// デリゲートを解除
-	if (UEnemyGolemCombatComponent * CombatComp = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent * CombatComp = BossCombatComponent.Get())
 	{
 		CombatComp->OnStunFinished.Remove(StunFinishedHandle);
 		CombatComp->CancelStun();
 	}
 	
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 	
 	return Super::AbortTask(OwnerComp, NodeMemory);
 }

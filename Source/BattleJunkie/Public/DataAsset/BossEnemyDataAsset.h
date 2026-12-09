@@ -7,13 +7,13 @@
 class UAnimMontage;
 
 USTRUCT(BlueprintType)
-struct FBossEnemyAnimData
+struct FBossEnemyReactionInfo
 {
 	GENERATED_BODY()
 	
 	// よろけAM
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation|HitReaction")
-	TObjectPtr<UAnimMontage> HitReactionMontage;
+	TObjectPtr<UAnimMontage> StaggerMontage;
 	
 	// スタンAM
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation|Stun")
@@ -35,7 +35,7 @@ class BATTLEJUNKIE_API UBossEnemyDataAsset : public UDataAsset
 {
 	GENERATED_BODY()
 	
-public:
+public:	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
-	FBossEnemyAnimData AnimData;
+	FBossEnemyReactionInfo ReactionInfo;
 };

@@ -99,6 +99,7 @@ void AEnemyGolemBossAIController::DecideNextAction()
 		return;
 	}
 	
+	
 	// ===== 攻撃可能の時 =====
 	float RandomValue = FMath::FRandRange(0.0f, 1.0f);
 	if (RandomValue >= 0.2f)

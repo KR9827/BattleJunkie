@@ -1,9 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/EnemyBaseCombatComponent.h"
+#include "Components/EnemyBossCombatComponent.h"
 #include "DataAsset/BossEnemyDataAsset.h"
-#include "DataAsset/EnemyGolemCombatDataAsset.h"
+#include "DataAsset/BossEnemyCombatDataAsset.h"
 #include "EnemyGolemCombatComponent.generated.h"
 
 class AEnemyBossCharacter;
@@ -11,38 +11,23 @@ class AEnemyBossAIController;
 class APlayerCharacter;
 class AGolemRock;
 
-// 攻撃全体の終了を通知するデリゲートの宣言
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnAttackSequenceFinished, bool);		// デリゲートの型を定義、OneParam：通知するときの引数が1つ
-// よろけ終了を通知するデリゲートの宣言
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnStaggerFinished, bool);
-// スタン終了を通知するデリゲートの宣言
-DECLARE_MULTICAST_DELEGATE(FOnStunFinished);
-// 死亡AM終了を通知するデリゲート
-DECLARE_MULTICAST_DELEGATE(FOnDeathSequenceFinished);
-
 /**
  * 
  */
 UCLASS()
-class BATTLEJUNKIE_API UEnemyGolemCombatComponent : public UEnemyBaseCombatComponent
+class BATTLEJUNKIE_API UEnemyGolemCombatComponent : public UEnemyBossCombatComponent
 {
 	GENERATED_BODY()
 	
 public:
 	UEnemyGolemCombatComponent();
 	
-	/* キャッシュ用 */
-	UPROPERTY()
-	TObjectPtr<AEnemyBossCharacter> EnemyBossChar;
-	
-	UPROPERTY()
-	TObjectPtr<AEnemyBossAIController> BossAIController;
-	
+	/* キャッシュ用 */	
 	TWeakObjectPtr<APlayerCharacter> PlayerChar;
 	
 	virtual void BeginPlay() override;
 	
-	virtual bool ExecuteAttack() override;
+	//virtual bool ExecuteAttack() override;
 	
 	// 一瞬の当たり判定用の関数
 	void ExecuteImpactTrace();
@@ -52,7 +37,7 @@ public:
 	void UpdateWarpTarget();	
 	
 	// 攻撃終了通知
-    FOnAttackSequenceFinished OnAttackSequenceFinished;
+    //FOnAttackSequenceFinished OnAttackSequenceFinished;
 	
 	/* 攻撃範囲を示す関数 */
 	void ShowAttackIndicator();
@@ -62,62 +47,62 @@ public:
 	// 岩の生成
 	void SpawnRock();
 	
-	// よろけ時の処理
-	bool ExecuteStagger();
-	// よろけ終了を通知
-	FOnStaggerFinished OnStaggerFinished;
+	/// よろけ時の処理
+	//ool ExecuteStagger();
+	/// よろけ終了を通知
+	//OnStaggerFinished OnStaggerFinished;
 	
-	// スタン時の処理
-	bool ExecuteStun();	
-	// スタン終了を通知
-	FOnStunFinished OnStunFinished;
-	// タイマーをクリアする関数
-	void CancelStun();
+	//// スタン時の処理
+	//bool ExecuteStun();	
+	//// スタン終了を通知
+	//FOnStunFinished OnStunFinished;
+	//// タイマーをクリアする関数
+	//void CancelStun();
 	
-	// 死亡した時の処理
-	bool PlayDeathMontage();
-	// 死亡AM終了を通知
-	FOnDeathSequenceFinished OnDeathSequenceFinished;
+	//// 死亡した時の処理
+	//bool PlayDeathMontage();
+	//// 死亡AM終了を通知
+	//FOnDeathSequenceFinished OnDeathSequenceFinished;
 	
 protected:
-	virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
+	//virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
 	
 	/* 当たり判定のオーバーライド */
-	virtual void StartAttackTrace() override;
-	virtual void TickAttackTrace() override;
-	virtual void EndAttackTrace() override;
+	//virtual void StartAttackTrace() override;
+	//virtual void TickAttackTrace() override;
+	//virtual void EndAttackTrace() override;
 	
 	/* 各攻撃の処理 */
 	// 通常攻撃
-	void ExecuteNormalAttack();
+	virtual void ExecuteNormalAttack() override;
 	// スキル攻撃
-	void ExecuteSkillAttack();
+	virtual void ExecuteSkillAttack() override;
 	// スペシャル攻撃
-	void ExecuteSpecialAttack();
+	virtual void ExecuteSpecialAttack() override;
 	
 	// 攻撃が終わったら呼ぶ関数
-	void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	//void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
 	
-	/* よろけ処理 */
-	// よろけが終わったら呼ぶ関数
-	void OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted);
+	///* よろけ処理 */
+	//// よろけが終わったら呼ぶ関数
+	//void OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted);
 	
-	/* スタン処理 */
-	// スタンが終わったら呼ぶ関数
-	void OnStunEnd();
-	// スタン時のタイマーハンドル
-	FTimerHandle StunTimerHandle;
+	///* スタン処理 */
+	//// スタンが終わったら呼ぶ関数
+	//void OnStunEnd();
+	//// スタン時のタイマーハンドル
+	//FTimerHandle StunTimerHandle;
 	
-	/* 死亡処理 */
-	// 死亡AMが終わったら呼ぶ関数
-	void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
-	// 時間が経過したら呼ぶ関数
-	void OnRagdollTimeFinished();
-	// タイマーハンドル
-	FTimerHandle RagdollTimerHandle;
-	// 倒れて消えるまでの時間
-	UPROPERTY(EditAnywhere, Category = "Death|Time")
-	float RagdollDuration = 5.0f;
+	///* 死亡処理 */
+	//// 死亡AMが終わったら呼ぶ関数
+	//void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
+	//// 時間が経過したら呼ぶ関数
+	//void OnRagdollTimeFinished();
+	//// タイマーハンドル
+	//FTimerHandle RagdollTimerHandle;
+	//// 倒れて消えるまでの時間
+	//UPROPERTY(EditAnywhere, Category = "Death|Time")
+	//float RagdollDuration = 5.0f;
 	
 	/* スキル攻撃の時に使う */
 	// 投げる岩のクラス
@@ -164,27 +149,27 @@ protected:
 	// 実際に表示してるコンポーネントを保持
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> IndicatorComponent;
-	// 地面から少し浮かせる鷹さ
+	// 地面から少し浮かせる高さ
 	UPROPERTY(EditAnywhere, Category = "Attack|Indicatior")
 	float IndicatorHeightOffset = 5.0f;
 	
-	// エディタからDAをセットする変数
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	TObjectPtr<UBossEnemyDataAsset> GolemDataAsset;
+	//// エディタからDAをセットする変数
+	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
+	//TObjectPtr<UBossEnemyDataAsset> GolemDataAsset;
 	
 	// 通常攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	TObjectPtr<UEnemyGolemCombatDataAsset> GolemNormalAttackDataAsset;
+	TObjectPtr<UBossEnemyCombatDataAsset> GolemNormalAttackDataAsset;
 	
 	// スキル攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	TObjectPtr<UEnemyGolemCombatDataAsset> GolemSkillAttackDataAsset;
+	TObjectPtr<UBossEnemyCombatDataAsset> GolemSkillAttackDataAsset;
 	
 	// スペシャル攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	TObjectPtr<UEnemyGolemCombatDataAsset> GolemSpecialAttackDataAsset;
+	TObjectPtr<UBossEnemyCombatDataAsset> GolemSpecialAttackDataAsset;
 	
-	// 現在の攻撃を保持する変数
-	UPROPERTY(BlueprintReadOnly, Category = "Attack")
-	FEnemyGolemAttackInfo CurrentAttackInfo;
+	//// 現在の攻撃を保持する変数
+	//UPROPERTY(BlueprintReadOnly, Category = "Attack")
+	//FBossEnemyAttackInfo CurrentAttackInfo;
 };
