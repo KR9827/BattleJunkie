@@ -6,7 +6,7 @@
 #include "BehaviorTree/BTTaskNode.h"
 #include "BTT_BossStagger.generated.h"
 
-class UEnemyGolemCombatComponent;
+class UEnemyBossCombatComponent;
 
 /**
  * 
@@ -26,7 +26,7 @@ protected:
 	// 非同期タスクを完了させるために保持しておくBTコンポーネント
 	TWeakObjectPtr<UBehaviorTreeComponent> CachedOwnerComp;
 	// CombatComponentを保持
-	TWeakObjectPtr<UEnemyGolemCombatComponent> GolemCombatComponent;
+	TWeakObjectPtr<UEnemyBossCombatComponent> BossCombatComponent;
 	
 	// よろけ終了通知を受け取る関数
 	void OnStaggerFinished(bool bInterrupted);

@@ -4,7 +4,7 @@
 #include "Frameworks/BTT_BossStagger.h"
 #include "AIController.h"
 #include "Characters/EnemyBossCharacter.h"
-#include "Components/EnemyGolemCombatComponent.h"
+#include "Components/EnemyBossCombatComponent.h"
 #include "Characters/EnemyBossAIController.h"
 
 UBTT_BossStagger::UBTT_BossStagger()
@@ -22,25 +22,25 @@ EBTNodeResult::Type UBTT_BossStagger::ExecuteTask(UBehaviorTreeComponent& OwnerC
 	AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(MyController->GetPawn());
 	if (!Boss) return EBTNodeResult::Failed;
 	
-	UEnemyGolemCombatComponent* CombatComponent = Cast<UEnemyGolemCombatComponent>(Boss->GetCombatComponent());
+	UEnemyBossCombatComponent* CombatComponent = Cast<UEnemyBossCombatComponent>(Boss->GetCombatComponent());
 	if (!CombatComponent) return EBTNodeResult::Failed;
 	
 	// キャッシュに保持（終了時にタスクを完了させるため）
 	CachedOwnerComp = &OwnerComp;
-	GolemCombatComponent = CombatComponent;
+	BossCombatComponent = CombatComponent;
 	
 	// よろけ終了通知を登録
-	StaggerFinishedHandle = GolemCombatComponent->OnStaggerFinished.AddUObject(
+	StaggerFinishedHandle = BossCombatComponent->OnStaggerFinished.AddUObject(
 		this,
 		&UBTT_BossStagger::OnStaggerFinished
 	);
 	
 	// よろけ処理を実行
-	if (!GolemCombatComponent->ExecuteStagger())
+	if (!BossCombatComponent->ExecuteStagger())
 	{
-		GolemCombatComponent->OnStaggerFinished.Remove(StaggerFinishedHandle);
+		BossCombatComponent->OnStaggerFinished.Remove(StaggerFinishedHandle);
 		CachedOwnerComp.Reset();
-		GolemCombatComponent.Reset();
+		BossCombatComponent.Reset();
 		return EBTNodeResult::Failed;
 	}
 	
@@ -54,7 +54,7 @@ void UBTT_BossStagger::OnStaggerFinished(bool bInterrupted)
 	if (!OwnerComp) return;
 	
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent* CombatComponent = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent* CombatComponent = BossCombatComponent.Get())
 	{
 		CombatComponent->OnStaggerFinished.Remove(StaggerFinishedHandle);
 	}
@@ -67,7 +67,7 @@ void UBTT_BossStagger::OnStaggerFinished(bool bInterrupted)
 	}
 	
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 	
 	// BTに終了を伝える
 	FinishLatentTask(*OwnerComp, EBTNodeResult::Succeeded);
@@ -79,13 +79,13 @@ void UBTT_BossStagger::OnStaggerFinished(bool bInterrupted)
 EBTNodeResult::Type UBTT_BossStagger::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent* CombatComponent = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent* CombatComponent = BossCombatComponent.Get())
 	{
 		CombatComponent->OnStaggerFinished.Remove(StaggerFinishedHandle);
 	}
 	
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 	
 	return Super::AbortTask(OwnerComp, NodeMemory);
 }

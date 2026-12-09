@@ -2,7 +2,7 @@
 #include "AIController.h"
 #include "Characters/EnemyBossAIController.h"
 #include "Characters/EnemyBossCharacter.h"
-#include "Components/EnemyGolemCombatComponent.h"
+#include "Components/EnemyBossCombatComponent.h"
 
 UBTT_BossExecuteAttack::UBTT_BossExecuteAttack()
 {
@@ -19,15 +19,15 @@ EBTNodeResult::Type UBTT_BossExecuteAttack::ExecuteTask(UBehaviorTreeComponent& 
 	AEnemyBossCharacter* Boss = Cast<AEnemyBossCharacter>(MyController->GetPawn());
 	if (!Boss) return EBTNodeResult::Failed;
 	
-	UEnemyGolemCombatComponent* CombatComponent = Cast<UEnemyGolemCombatComponent>(Boss->GetCombatComponent());
+	UEnemyBossCombatComponent* CombatComponent = Cast<UEnemyBossCombatComponent>(Boss->GetCombatComponent());
 	if (!CombatComponent) return EBTNodeResult::Failed;
 	
 	// キャッシュに保持（終了時にタスクを完了させるため）
 	CachedOwnerComp = &OwnerComp;
-	GolemCombatComponent = CombatComponent;
+	BossCombatComponent = CombatComponent;
 	
 	// 攻撃終了通知を登録
-	AttackFinishedHandle = GolemCombatComponent->OnAttackSequenceFinished.AddUObject(
+	AttackFinishedHandle = BossCombatComponent->OnAttackSequenceFinished.AddUObject(
 		this,
 		&UBTT_BossExecuteAttack::OnAttackSequenceFinished
 	);	
@@ -35,9 +35,9 @@ EBTNodeResult::Type UBTT_BossExecuteAttack::ExecuteTask(UBehaviorTreeComponent& 
 	// 攻撃を実行
 	if (!CombatComponent->ExecuteAttack())
 	{
-		GolemCombatComponent->OnAttackSequenceFinished.Remove(AttackFinishedHandle);		// 登録を解除
+		BossCombatComponent->OnAttackSequenceFinished.Remove(AttackFinishedHandle);		// 登録を解除
 		CachedOwnerComp.Reset();															// nullptrに変える
-		GolemCombatComponent.Reset();
+		BossCombatComponent.Reset();
 		return EBTNodeResult::Failed;
 	}
 	
@@ -56,7 +56,7 @@ void UBTT_BossExecuteAttack::OnAttackSequenceFinished(bool bInterrupted)
 	if (!OwnerComp) return;
 	
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent * CombatComp = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent * CombatComp = BossCombatComponent.Get())
 	{
 		CombatComp->OnAttackSequenceFinished.Remove(AttackFinishedHandle);
 	}
@@ -71,7 +71,7 @@ void UBTT_BossExecuteAttack::OnAttackSequenceFinished(bool bInterrupted)
 	}
 	
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 
 	// BTに終了を伝える
 	FinishLatentTask(*OwnerComp, EBTNodeResult::Succeeded);
@@ -83,14 +83,14 @@ void UBTT_BossExecuteAttack::OnAttackSequenceFinished(bool bInterrupted)
 EBTNodeResult::Type UBTT_BossExecuteAttack::AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	// デリゲート登録を解除
-	if (UEnemyGolemCombatComponent* CombatComp = GolemCombatComponent.Get())
+	if (UEnemyBossCombatComponent* CombatComp = BossCombatComponent.Get())
 	{
 		CombatComp->OnAttackSequenceFinished.Remove(AttackFinishedHandle);
 	}
 	
 	// 強制的にタスクが中断された場合の予防
 	CachedOwnerComp.Reset();
-	GolemCombatComponent.Reset();
+	BossCombatComponent.Reset();
 	
 	return Super::AbortTask(OwnerComp, NodeMemory);
 }

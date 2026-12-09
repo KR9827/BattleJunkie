@@ -4,7 +4,7 @@
 #include "BehaviorTree/BTTaskNode.h"
 #include "BTT_BossExecuteAttack.generated.h"
 
-class UEnemyGolemCombatComponent;
+class UEnemyBossCombatComponent;
 
 /**
  * 
@@ -28,7 +28,7 @@ protected:
 	TWeakObjectPtr<UBehaviorTreeComponent> CachedOwnerComp;
 	
 	// CombatComponentを保持
-	TWeakObjectPtr<UEnemyGolemCombatComponent> GolemCombatComponent;
+	TWeakObjectPtr<UEnemyBossCombatComponent> BossCombatComponent;
 	
 	// 攻撃終了通知を受け取る関数
 	void OnAttackSequenceFinished(bool bInterrupted);

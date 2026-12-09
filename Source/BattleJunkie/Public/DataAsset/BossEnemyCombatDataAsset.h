@@ -4,13 +4,13 @@
 #include "Engine/DataAsset.h"
 #include "Enum/AttackTraceTypes.h"
 #include "Enum/HitReactionType.h"
-#include "EnemyGolemCombatDataAsset.generated.h"
+#include "BossEnemyCombatDataAsset.generated.h"
 
 class UAnimMontage;
 class UCameraShakeBase;
 
 USTRUCT(BlueprintType)
-struct FEnemyGolemAttackInfo
+struct FBossEnemyAttackInfo
 {
 	GENERATED_BODY()
 	
@@ -51,11 +51,11 @@ struct FEnemyGolemAttackInfo
  * 
  */
 UCLASS()
-class BATTLEJUNKIE_API UEnemyGolemCombatDataAsset : public UDataAsset
+class BATTLEJUNKIE_API UBossEnemyCombatDataAsset : public UDataAsset
 {
 	GENERATED_BODY()
 	
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
-	TArray<FEnemyGolemAttackInfo> GolemAttackInfos;
+	TArray<FBossEnemyAttackInfo> AttackInfos;
 };

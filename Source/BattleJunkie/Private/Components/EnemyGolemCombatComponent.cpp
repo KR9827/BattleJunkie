@@ -19,11 +19,11 @@ void UEnemyGolemCombatComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	EnemyBossChar = Cast<AEnemyBossCharacter>(OwnerChar);
-	if (!EnemyBossChar) return;
-	
-	BossAIController = Cast<AEnemyBossAIController>(OwnerChar->GetController());
-	if (!BossAIController) return;
+	//EnemyBossChar = Cast<AEnemyBossCharacter>(OwnerChar);
+	//if (!EnemyBossChar) return;
+	//
+	//BossAIController = Cast<AEnemyBossAIController>(OwnerChar->GetController());
+	//if (!BossAIController) return;
 	
 	PlayerChar = Cast<APlayerCharacter>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 	
@@ -31,36 +31,36 @@ void UEnemyGolemCombatComponent::BeginPlay()
 	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, FString::Printf(TEXT("SkeletalMesh : %s"), *MeshStatus));
 }
 
-bool UEnemyGolemCombatComponent::ExecuteAttack()
-{
-	if (!EnemyBossChar) return false;
-	
-	if (EnemyBossChar->GetBossState() == EBossEnemyState::Attack)
-	{
-		ExecuteNormalAttack();
-	}
-	else if (EnemyBossChar->GetBossState() == EBossEnemyState::SkillAttack)
-	{
-		ExecuteSkillAttack();
-	}
-	else if (EnemyBossChar->GetBossState() == EBossEnemyState::SpecialAttack)
-	{
-		ExecuteSpecialAttack();
-	}
-	
-	return true;
-}
+//bool UEnemyGolemCombatComponent::ExecuteAttack()
+//{
+//	if (!EnemyBossChar) return false;
+//	
+//	if (EnemyBossChar->GetBossState() == EBossEnemyState::Attack)
+//	{
+//		ExecuteNormalAttack();
+//	}
+//	else if (EnemyBossChar->GetBossState() == EBossEnemyState::SkillAttack)
+//	{
+//		ExecuteSkillAttack();
+//	}
+//	else if (EnemyBossChar->GetBossState() == EBossEnemyState::SpecialAttack)
+//	{
+//		ExecuteSpecialAttack();
+//	}
+//	
+//	return true;
+//}
 
 void UEnemyGolemCombatComponent::ExecuteNormalAttack()
 {
 	UAnimMontage* SelectMontage = nullptr;
 
-	if (GolemNormalAttackDataAsset && GolemNormalAttackDataAsset->GolemAttackInfos.Num() > 0)
+	if (GolemNormalAttackDataAsset && GolemNormalAttackDataAsset->AttackInfos.Num() > 0)
 	{
 		// 攻撃DAからランダムで通常攻撃を選ぶ
-		int32 RandomIndex = FMath::RandRange(0, GolemNormalAttackDataAsset->GolemAttackInfos.Num() - 1);
+		int32 RandomIndex = FMath::RandRange(0, GolemNormalAttackDataAsset->AttackInfos.Num() - 1);
 		// 攻撃情報を保持する
-		CurrentAttackInfo = GolemNormalAttackDataAsset->GolemAttackInfos[RandomIndex];
+		CurrentAttackInfo = GolemNormalAttackDataAsset->AttackInfos[RandomIndex];
 		
 		// BossAIControllerへ、後隙の時間を渡す
 		BossAIController->SetRecoveryTime(CurrentAttackInfo.RecoveryTime);
@@ -97,10 +97,10 @@ void UEnemyGolemCombatComponent::ExecuteSkillAttack()
 {
 	UAnimMontage* SelectMontage = nullptr;
 	
-	if (GolemSkillAttackDataAsset && GolemSkillAttackDataAsset->GolemAttackInfos.Num() > 0)
+	if (GolemSkillAttackDataAsset && GolemSkillAttackDataAsset->AttackInfos.Num() > 0)
 	{
 		// 攻撃情報を保持する
-		CurrentAttackInfo = GolemSkillAttackDataAsset->GolemAttackInfos[0];
+		CurrentAttackInfo = GolemSkillAttackDataAsset->AttackInfos[0];
 		
 		// 後隙の時間を渡す
 		BossAIController->SetRecoveryTime(CurrentAttackInfo.RecoveryTime);
@@ -136,10 +136,10 @@ void UEnemyGolemCombatComponent::ExecuteSpecialAttack()
 {
 	UAnimMontage* SelectMontage = nullptr;
 
-	if (GolemSpecialAttackDataAsset && GolemSpecialAttackDataAsset->GolemAttackInfos.Num() > 0)
+	if (GolemSpecialAttackDataAsset && GolemSpecialAttackDataAsset->AttackInfos.Num() > 0)
 	{
 		// 一つ目の攻撃情報を保持する
-		CurrentAttackInfo = GolemSpecialAttackDataAsset->GolemAttackInfos[0];
+		CurrentAttackInfo = GolemSpecialAttackDataAsset->AttackInfos[0];
 		
 		// BossAIControllerへ、後隙の時間を渡す
 		BossAIController->SetRecoveryTime(CurrentAttackInfo.RecoveryTime);
@@ -204,15 +204,15 @@ void UEnemyGolemCombatComponent::OnChargeSpecialAttackMontageEnded(UAnimMontage*
 	}
 }
 
-void UEnemyGolemCombatComponent::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
-{
-	if (bInterrupted)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("スペシャル攻撃は中断！"));
-	}
-	
-	OnAttackSequenceFinished.Broadcast(bInterrupted);
-}
+//void UEnemyGolemCombatComponent::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+//{
+//	if (bInterrupted)
+//	{
+//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("スペシャル攻撃は中断！"));
+//	}
+//	
+//	OnAttackSequenceFinished.Broadcast(bInterrupted);
+//}
 
 void UEnemyGolemCombatComponent::UpdateWarpTarget()
 {
@@ -245,132 +245,132 @@ void UEnemyGolemCombatComponent::UpdateWarpTarget()
 	}
 }
 
-void UEnemyGolemCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
-{
-	if (!EnemyBossChar || EnemyBossChar->IsDead()) return;
-	
-	// スタン値を取得して加算
-	EnemyBossChar->AddStunValue(StunValue);
-}
+//void UEnemyGolemCombatComponent::HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType)
+//{
+//	if (!EnemyBossChar || EnemyBossChar->IsDead()) return;
+//	
+//	// スタン値を取得して加算
+//	EnemyBossChar->AddStunValue(StunValue);
+//}
 
-void UEnemyGolemCombatComponent::StartAttackTrace()
-{
-	if (!SkeletalMesh)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("SkeletalMeshがnullptrになってる！"));
-		return;
-	}
-	
-	// 今回の攻撃で使われるソケットを取得
-	CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
-	// ソケットの位置を取得
-	PrevLocation = SkeletalMesh->GetSocketLocation(CurrentAttackSocket);
-	
-	// リストをクリア
-	AlreadyHitActors.Empty();
-}
+//void UEnemyGolemCombatComponent::StartAttackTrace()
+//{
+//	if (!SkeletalMesh)
+//	{
+//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("SkeletalMeshがnullptrになってる！"));
+//		return;
+//	}
+//	
+//	// 今回の攻撃で使われるソケットを取得
+//	CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
+//	// ソケットの位置を取得
+//	PrevLocation = SkeletalMesh->GetSocketLocation(CurrentAttackSocket);
+//	
+//	// リストをクリア
+//	AlreadyHitActors.Empty();
+//}
 
-void UEnemyGolemCombatComponent::TickAttackTrace()
-{
-	if (!SkeletalMesh) return;
-	
-	// ソケットの今の位置を取得
-	CurrentLocation = SkeletalMesh->GetSocketLocation(CurrentAttackSocket);
-	
-	// データに応じてトレースの形を切り替え
-	FCollisionShape CollisionShape;
-	switch (CurrentAttackInfo.AttackTrace.Shape)
-	{
-	case ETraceShape::Sphere:
-		CollisionShape = FCollisionShape::MakeSphere(CurrentAttackInfo.AttackTrace.ShapeSize.X);
-		break;
-		
-	case ETraceShape::Box:
-		CollisionShape = FCollisionShape::MakeBox(CurrentAttackInfo.AttackTrace.ShapeSize);
-		break;
-		
-	case ETraceShape::Capsule:
-		CollisionShape = FCollisionShape::MakeCapsule(CurrentAttackInfo.AttackTrace.ShapeSize.X, CurrentAttackInfo.AttackTrace.ShapeSize.Y);
-		break;
-	}
-	
-	// トレースの実行
-	TArray<FHitResult> HitResults;
-	FCollisionQueryParams QueryParams;
-	QueryParams.AddIgnoredActor(EnemyBossChar);
-	
-	bool bHit = GetWorld()->SweepMultiByChannel(
-		HitResults,
-		PrevLocation,
-		CurrentLocation,
-		FQuat::Identity,
-		ECC_Pawn,
-		CollisionShape,
-		QueryParams
-	);
-	
-	// 当たり判定をデバッグ表示
-	switch (CurrentAttackInfo.AttackTrace.Shape)
-	{
-	case ETraceShape::Sphere:
-		DrawDebugSphere(GetWorld(), CurrentLocation, 
-			CurrentAttackInfo.AttackTrace.ShapeSize.X, 16, 
-			FColor::Yellow, false, 0.0f, 0, 1.0f);
-		break;
-	case ETraceShape::Box:
-		DrawDebugBox(GetWorld(), CurrentLocation, 
-			CurrentAttackInfo.AttackTrace.ShapeSize, FColor::Yellow, 
-			false, 0.0f, 0, 1.0f);
-		break;
-	case ETraceShape::Capsule:
-		DrawDebugCapsule(GetWorld(), CurrentLocation, 
-			CurrentAttackInfo.AttackTrace.ShapeSize.Y, CurrentAttackInfo.AttackTrace.ShapeSize.X, 
-			FQuat::Identity, FColor::Yellow, false, 0.0f, 0, 1.0f);
-		break;
-	}
-	
-	// ヒットした敵への処理
-	if (bHit)
-	{
-		for (const FHitResult& Hit : HitResults)
-		{
-			AActor* HitActor = Hit.GetActor();
-			// 有効なアクター、かつまだ攻撃が当たってない敵の場合
-			if (HitActor && !AlreadyHitActors.Contains(HitActor))
-			{
-				// 重複防止、リストに追加
-				AlreadyHitActors.Add(HitActor);
-				
-				if (HitActor->Implements<UDamageableInterface>())
-				{
-					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
-				}
-				
-				// ヒットSE処理
-				if (CurrentAttackInfo.HitSound)
-				{
-					UGameplayStatics::PlaySoundAtLocation(this, CurrentAttackInfo.HitSound, Hit.ImpactPoint);
-				}
-				
-				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
-				
-				// カメラシェイクを再生
-				//if (CurrentNormalAttackInfo.CameraShake)
-				//{
-				//	PlayHitCameraShake(CurrentNormalAttackInfo.CameraShake);
-				//}
-			}
-		}
-	}
-	
-	// 今のフレームの位置を1フレーム前の位置に保存
-	PrevLocation = CurrentLocation;
-}
+//void UEnemyGolemCombatComponent::TickAttackTrace()
+//{
+//	if (!SkeletalMesh) return;
+//	
+//	// ソケットの今の位置を取得
+//	CurrentLocation = SkeletalMesh->GetSocketLocation(CurrentAttackSocket);
+//	
+//	// データに応じてトレースの形を切り替え
+//	FCollisionShape CollisionShape;
+//	switch (CurrentAttackInfo.AttackTrace.Shape)
+//	{
+//	case ETraceShape::Sphere:
+//		CollisionShape = FCollisionShape::MakeSphere(CurrentAttackInfo.AttackTrace.ShapeSize.X);
+//		break;
+//		
+//	case ETraceShape::Box:
+//		CollisionShape = FCollisionShape::MakeBox(CurrentAttackInfo.AttackTrace.ShapeSize);
+//		break;
+//		
+//	case ETraceShape::Capsule:
+//		CollisionShape = FCollisionShape::MakeCapsule(CurrentAttackInfo.AttackTrace.ShapeSize.X, CurrentAttackInfo.AttackTrace.ShapeSize.Y);
+//		break;
+//	}
+//	
+//	// トレースの実行
+//	TArray<FHitResult> HitResults;
+//	FCollisionQueryParams QueryParams;
+//	QueryParams.AddIgnoredActor(EnemyBossChar);
+//	
+//	bool bHit = GetWorld()->SweepMultiByChannel(
+//		HitResults,
+//		PrevLocation,
+//		CurrentLocation,
+//		FQuat::Identity,
+//		ECC_Pawn,
+//		CollisionShape,
+//		QueryParams
+//	);
+//	
+//	// 当たり判定をデバッグ表示
+//	switch (CurrentAttackInfo.AttackTrace.Shape)
+//	{
+//	case ETraceShape::Sphere:
+//		DrawDebugSphere(GetWorld(), CurrentLocation, 
+//			CurrentAttackInfo.AttackTrace.ShapeSize.X, 16, 
+//			FColor::Yellow, false, 0.0f, 0, 1.0f);
+//		break;
+//	case ETraceShape::Box:
+//		DrawDebugBox(GetWorld(), CurrentLocation, 
+//			CurrentAttackInfo.AttackTrace.ShapeSize, FColor::Yellow, 
+//			false, 0.0f, 0, 1.0f);
+//		break;
+//	case ETraceShape::Capsule:
+//		DrawDebugCapsule(GetWorld(), CurrentLocation, 
+//			CurrentAttackInfo.AttackTrace.ShapeSize.Y, CurrentAttackInfo.AttackTrace.ShapeSize.X, 
+//			FQuat::Identity, FColor::Yellow, false, 0.0f, 0, 1.0f);
+//		break;
+//	}
+//	
+//	// ヒットした敵への処理
+//	if (bHit)
+//	{
+//		for (const FHitResult& Hit : HitResults)
+//		{
+//			AActor* HitActor = Hit.GetActor();
+//			// 有効なアクター、かつまだ攻撃が当たってない敵の場合
+//			if (HitActor && !AlreadyHitActors.Contains(HitActor))
+//			{
+//				// 重複防止、リストに追加
+//				AlreadyHitActors.Add(HitActor);
+//				
+//				if (HitActor->Implements<UDamageableInterface>())
+//				{
+//					IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, 0.0f, OwnerChar, CurrentAttackInfo.HitReaction);
+//				}
+//				
+//				// ヒットSE処理
+//				if (CurrentAttackInfo.HitSound)
+//				{
+//					UGameplayStatics::PlaySoundAtLocation(this, CurrentAttackInfo.HitSound, Hit.ImpactPoint);
+//				}
+//				
+//				GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
+//				
+//				// カメラシェイクを再生
+//				//if (CurrentNormalAttackInfo.CameraShake)
+//				//{
+//				//	PlayHitCameraShake(CurrentNormalAttackInfo.CameraShake);
+//				//}
+//			}
+//		}
+//	}
+//	
+//	// 今のフレームの位置を1フレーム前の位置に保存
+//	PrevLocation = CurrentLocation;
+//}
 
-void UEnemyGolemCombatComponent::EndAttackTrace()
-{
-	Super::EndAttackTrace();
-}
+//void UEnemyGolemCombatComponent::EndAttackTrace()
+//{
+//	Super::EndAttackTrace();
+//}
 
 FVector UEnemyGolemCombatComponent::GetBothHandsCenter() const
 {	
@@ -624,147 +624,147 @@ void UEnemyGolemCombatComponent::HideAttackIndicator()
 	}
 }
 
-bool UEnemyGolemCombatComponent::ExecuteStagger()
-{
-	if (!EnemyBossChar || !GolemDataAsset) return false;
-	
-	UAnimMontage* Montage = nullptr;
-	
-	if (GolemDataAsset->AnimData.HitReactionMontage != nullptr)
-	{
-		Montage = GolemDataAsset->AnimData.HitReactionMontage;
-	}
-	
-	if (Montage)
-	{
-		EnemyBossChar->PlayAnimMontage(Montage);
-		
-		UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
-		if (!AnimInstance) return false;
-		
-		// デリゲートの設定
-		FOnMontageEnded EndedDelegate;
-		EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnStaggerEnd);
-		AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
-	}
-	
-	return true;
-}
-
-void UEnemyGolemCombatComponent::OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted)
-{
-	if (bInterrupted)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("よろけは中断！"));
-	}
-	
-	OnStaggerFinished.Broadcast(bInterrupted);
-}
-
-bool UEnemyGolemCombatComponent::ExecuteStun()
-{
-	if (!EnemyBossChar || !GolemDataAsset) return false;
-	
-	// DAからスタン時間を取得
-	const float StunTime = GolemDataAsset->AnimData.StunTime;
-	if (StunTime <= 0.0f) return false;
-	
-	UAnimMontage* Montage = nullptr;
-	
-	if (GolemDataAsset->AnimData.StunMontage != nullptr)
-	{
-		Montage = GolemDataAsset->AnimData.StunMontage;
-	}
-	
-	if (Montage)
-	{
-		EnemyBossChar->PlayAnimMontage(Montage);
-	}
-	
-	// 念のため、以前のタイマーが残ってれば解除
-	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
-	
-	// タイマーの設定
-	GetWorld()->GetTimerManager().SetTimer(
-		StunTimerHandle,
-		this,
-		&UEnemyGolemCombatComponent::OnStunEnd,
-		StunTime,
-		false
-	);
-	
-	return true;
-}
-
-void UEnemyGolemCombatComponent::OnStunEnd()
-{
-	if (!EnemyBossChar) return;
-	// アニメーションを止める
-	EnemyBossChar->StopAnimMontage();
-	
-	// スタン終了を通知する
-	OnStunFinished.Broadcast();
-}
-
-void UEnemyGolemCombatComponent::CancelStun()
-{
-	// タイマーをクリアする
-	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
-}
-
-bool UEnemyGolemCombatComponent::PlayDeathMontage()
-{
-	if (!EnemyBossChar || !GolemDataAsset) return false;
-	
-	// 実行中のを止める
-	CancelStun();
-	HideAttackIndicator();
-	
-	// 再生モンタージュ
-	UAnimMontage* Montage = GolemDataAsset->AnimData.DeathMontage;
-	if (!Montage) return false;
-	
-	UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
-	if (!AnimInstance) return false;
-	
-	// AMの再生
-	EnemyBossChar->PlayAnimMontage(Montage);
-	
-	// デリゲートの設定
-	FOnMontageEnded EndedDelegate;
-	EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnDeathMontageEnded);
-	AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
-	
-	return true;
-}
-
-void UEnemyGolemCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted)
-{
-	if (bInterrupted)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AMが中断された！"));
-	}
-	
-	if (!EnemyBossChar) return;
-	
-	USkeletalMeshComponent* Mesh = EnemyBossChar->GetMesh();
-	if (!Mesh) return;
-	
-	// メッシュをラグドールに切り替える
-	Mesh->SetCollisionProfileName(TEXT("Ragdoll"));
-	Mesh->SetSimulatePhysics(true);
-	Mesh->SetAllBodiesPhysicsBlendWeight(1.0f);				// 物理シミュレーションの比重
-	
-	GetWorld()->GetTimerManager().SetTimer(
-		RagdollTimerHandle,
-		this,
-		&UEnemyGolemCombatComponent::OnRagdollTimeFinished,
-		RagdollDuration,
-		false
-	);
-}
-
-void UEnemyGolemCombatComponent::OnRagdollTimeFinished()
-{
-	OnDeathSequenceFinished.Broadcast();
-}
+//bool UEnemyGolemCombatComponent::ExecuteStagger()
+//{
+//	if (!EnemyBossChar || !GolemDataAsset) return false;
+//	
+//	UAnimMontage* Montage = nullptr;
+//	
+//	if (GolemDataAsset->ReactionInfo.StaggerMontage != nullptr)
+//	{
+//		Montage = GolemDataAsset->ReactionInfo.StaggerMontage;
+//	}
+//	
+//	if (Montage)
+//	{
+//		EnemyBossChar->PlayAnimMontage(Montage);
+//		
+//		UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
+//		if (!AnimInstance) return false;
+//		
+//		// デリゲートの設定
+//		FOnMontageEnded EndedDelegate;
+//		EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnStaggerEnd);
+//		AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
+//	}
+//	
+//	return true;
+//}
+//
+//void UEnemyGolemCombatComponent::OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted)
+//{
+//	if (bInterrupted)
+//	{
+//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("よろけは中断！"));
+//	}
+//	
+//	OnStaggerFinished.Broadcast(bInterrupted);
+//}
+//
+//bool UEnemyGolemCombatComponent::ExecuteStun()
+//{
+//	if (!EnemyBossChar || !GolemDataAsset) return false;
+//	
+//	// DAからスタン時間を取得
+//	const float StunTime = GolemDataAsset->ReactionInfo.StunTime;
+//	if (StunTime <= 0.0f) return false;
+//	
+//	UAnimMontage* Montage = nullptr;
+//	
+//	if (GolemDataAsset->ReactionInfo.StunMontage != nullptr)
+//	{
+//		Montage = GolemDataAsset->ReactionInfo.StunMontage;
+//	}
+//	
+//	if (Montage)
+//	{
+//		EnemyBossChar->PlayAnimMontage(Montage);
+//	}
+//	
+//	// 念のため、以前のタイマーが残ってれば解除
+//	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
+//	
+//	// タイマーの設定
+//	GetWorld()->GetTimerManager().SetTimer(
+//		StunTimerHandle,
+//		this,
+//		&UEnemyGolemCombatComponent::OnStunEnd,
+//		StunTime,
+//		false
+//	);
+//	
+//	return true;
+//}
+//
+//void UEnemyGolemCombatComponent::OnStunEnd()
+//{
+//	if (!EnemyBossChar) return;
+//	// アニメーションを止める
+//	EnemyBossChar->StopAnimMontage();
+//	
+//	// スタン終了を通知する
+//	OnStunFinished.Broadcast();
+//}
+//
+//void UEnemyGolemCombatComponent::CancelStun()
+//{
+//	// タイマーをクリアする
+//	GetWorld()->GetTimerManager().ClearTimer(StunTimerHandle);
+//}
+//
+//bool UEnemyGolemCombatComponent::PlayDeathMontage()
+//{
+//	if (!EnemyBossChar || !GolemDataAsset) return false;
+//	
+//	// 実行中のを止める
+//	CancelStun();
+//	HideAttackIndicator();
+//	
+//	// 再生モンタージュ
+//	UAnimMontage* Montage = GolemDataAsset->ReactionInfo.DeathMontage;
+//	if (!Montage) return false;
+//	
+//	UAnimInstance* AnimInstance = EnemyBossChar->GetMesh()->GetAnimInstance();
+//	if (!AnimInstance) return false;
+//	
+//	// AMの再生
+//	EnemyBossChar->PlayAnimMontage(Montage);
+//	
+//	// デリゲートの設定
+//	FOnMontageEnded EndedDelegate;
+//	EndedDelegate.BindUObject(this, &UEnemyGolemCombatComponent::OnDeathMontageEnded);
+//	AnimInstance->Montage_SetEndDelegate(EndedDelegate, Montage);
+//	
+//	return true;
+//}
+//
+//void UEnemyGolemCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted)
+//{
+//	if (bInterrupted)
+//	{
+//		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AMが中断された！"));
+//	}
+//	
+//	if (!EnemyBossChar) return;
+//	
+//	USkeletalMeshComponent* Mesh = EnemyBossChar->GetMesh();
+//	if (!Mesh) return;
+//	
+//	// メッシュをラグドールに切り替える
+//	Mesh->SetCollisionProfileName(TEXT("Ragdoll"));
+//	Mesh->SetSimulatePhysics(true);
+//	Mesh->SetAllBodiesPhysicsBlendWeight(1.0f);				// 物理シミュレーションの比重
+//	
+//	GetWorld()->GetTimerManager().SetTimer(
+//		RagdollTimerHandle,
+//		this,
+//		&UEnemyGolemCombatComponent::OnRagdollTimeFinished,
+//		RagdollDuration,
+//		false
+//	);
+//}
+//
+//void UEnemyGolemCombatComponent::OnRagdollTimeFinished()
+//{
+//	OnDeathSequenceFinished.Broadcast();
+//}

@@ -90,7 +90,7 @@ void AEnemyBossCharacter::OnBossDeath()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	
 	// 死亡演出
-	UEnemyGolemCombatComponent* CombatComp = Cast<UEnemyGolemCombatComponent>(GetCombatComponent());
+	UEnemyBossCombatComponent* CombatComp = Cast<UEnemyBossCombatComponent>(GetCombatComponent());
 	if (CombatComp && CombatComp->PlayDeathMontage())
 	{
 		CombatComp->OnDeathSequenceFinished.AddUObject(this, &AEnemyBossCharacter::OnDeathMontageFinished);
