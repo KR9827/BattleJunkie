@@ -36,8 +36,6 @@ public:
 	UFUNCTION()
 	void UpdateWarpTarget();	
 	
-	// 攻撃終了通知
-    //FOnAttackSequenceFinished OnAttackSequenceFinished;
 	
 	/* 攻撃範囲を示す関数 */
 	void ShowAttackIndicator();
@@ -47,30 +45,8 @@ public:
 	// 岩の生成
 	void SpawnRock();
 	
-	/// よろけ時の処理
-	//ool ExecuteStagger();
-	/// よろけ終了を通知
-	//OnStaggerFinished OnStaggerFinished;
-	
-	//// スタン時の処理
-	//bool ExecuteStun();	
-	//// スタン終了を通知
-	//FOnStunFinished OnStunFinished;
-	//// タイマーをクリアする関数
-	//void CancelStun();
-	
-	//// 死亡した時の処理
-	//bool PlayDeathMontage();
-	//// 死亡AM終了を通知
-	//FOnDeathSequenceFinished OnDeathSequenceFinished;
 	
 protected:
-	//virtual void HandleTakeDamage(float Damage, float StunValue, AActor* DamageCauser, EHitReactionType HitReactionType) override;
-	
-	/* 当たり判定のオーバーライド */
-	//virtual void StartAttackTrace() override;
-	//virtual void TickAttackTrace() override;
-	//virtual void EndAttackTrace() override;
 	
 	/* 各攻撃の処理 */
 	// 通常攻撃
@@ -79,30 +55,6 @@ protected:
 	virtual void ExecuteSkillAttack() override;
 	// スペシャル攻撃
 	virtual void ExecuteSpecialAttack() override;
-	
-	// 攻撃が終わったら呼ぶ関数
-	//void OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted);
-	
-	///* よろけ処理 */
-	//// よろけが終わったら呼ぶ関数
-	//void OnStaggerEnd(UAnimMontage* Montage, bool bInterrupted);
-	
-	///* スタン処理 */
-	//// スタンが終わったら呼ぶ関数
-	//void OnStunEnd();
-	//// スタン時のタイマーハンドル
-	//FTimerHandle StunTimerHandle;
-	
-	///* 死亡処理 */
-	//// 死亡AMが終わったら呼ぶ関数
-	//void OnDeathMontageEnded(UAnimMontage* Montage, bool bInterrupted);
-	//// 時間が経過したら呼ぶ関数
-	//void OnRagdollTimeFinished();
-	//// タイマーハンドル
-	//FTimerHandle RagdollTimerHandle;
-	//// 倒れて消えるまでの時間
-	//UPROPERTY(EditAnywhere, Category = "Death|Time")
-	//float RagdollDuration = 5.0f;
 	
 	/* スキル攻撃の時に使う */
 	// 投げる岩のクラス
@@ -153,10 +105,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Attack|Indicatior")
 	float IndicatorHeightOffset = 5.0f;
 	
-	//// エディタからDAをセットする変数
-	//UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
-	//TObjectPtr<UBossEnemyDataAsset> GolemDataAsset;
-	
 	// 通常攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
 	TObjectPtr<UBossEnemyCombatDataAsset> GolemNormalAttackDataAsset;
@@ -168,8 +116,4 @@ protected:
 	// スペシャル攻撃用のDA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DataAsset")
 	TObjectPtr<UBossEnemyCombatDataAsset> GolemSpecialAttackDataAsset;
-	
-	//// 現在の攻撃を保持する変数
-	//UPROPERTY(BlueprintReadOnly, Category = "Attack")
-	//FBossEnemyAttackInfo CurrentAttackInfo;
 };
