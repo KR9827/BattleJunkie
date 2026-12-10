@@ -16,6 +16,9 @@ UBTT_BossStagger::UBTT_BossStagger()
 
 EBTNodeResult::Type UBTT_BossStagger::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
+	// デバログ
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("BossStaggerのExecuteTaskの最初は読まれてる"));
+	
 	AAIController* MyController = OwnerComp.GetAIOwner();
 	if (!MyController) return EBTNodeResult::Failed;
 	
@@ -30,10 +33,7 @@ EBTNodeResult::Type UBTT_BossStagger::ExecuteTask(UBehaviorTreeComponent& OwnerC
 	BossCombatComponent = CombatComponent;
 	
 	// よろけ終了通知を登録
-	StaggerFinishedHandle = BossCombatComponent->OnStaggerFinished.AddUObject(
-		this,
-		&UBTT_BossStagger::OnStaggerFinished
-	);
+	StaggerFinishedHandle = BossCombatComponent->OnStaggerFinished.AddUObject(this, &UBTT_BossStagger::OnStaggerFinished);
 	
 	// よろけ処理を実行
 	if (!BossCombatComponent->ExecuteStagger())
@@ -41,6 +41,10 @@ EBTNodeResult::Type UBTT_BossStagger::ExecuteTask(UBehaviorTreeComponent& OwnerC
 		BossCombatComponent->OnStaggerFinished.Remove(StaggerFinishedHandle);
 		CachedOwnerComp.Reset();
 		BossCombatComponent.Reset();
+		
+		// デバログ
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("ExecuteStaggerがfalseになってる"));
+		
 		return EBTNodeResult::Failed;
 	}
 	
