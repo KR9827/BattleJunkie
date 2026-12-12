@@ -1,9 +1,11 @@
 #include "Components/PlayerCombatComponent.h"
+#include "Characters/EnemyCharacter.h"
 #include "Characters/PlayerCharacter.h"
 #include "GameFramework/Character.h"
 #include "DataAsset/PlayerComboDataAsset.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/OverlapResult.h"
 
 UPlayerCombatComponent::UPlayerCombatComponent()
 {
@@ -37,7 +39,34 @@ void UPlayerCombatComponent::TickComponent(float DeltaTime, enum ELevelTick Tick
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	
-	// ドッジ中、移動キーの入力があれば旋回させる
+	// ----------------
+	// ロックオン中の処理
+	// ----------------
+	if (bIsLockedOn)
+	{
+		if (!PlayerChar || !LockOnTarget.IsValid())
+		{
+			StopLockOn();
+		}
+		else
+		{
+			// 対象が死亡していたら解除
+			AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(LockOnTarget.Get());
+			if (!Enemy || Enemy->IsDead())
+			{
+				StopLockOn();
+			}
+			else
+			{
+				// カメラの更新
+				PlayerChar->UpdateLockOnCamera(LockOnTarget.Get(), DeltaTime);
+			}
+		}
+	}
+	
+	// ----------------
+	// ドッジ中の旋回処理
+	// ----------------
 	if (PlayerChar && PlayerChar->GetCurrentPlayerState() == EPlayerState::Dodging)
 	{
 		// リアルタイムの移動キーの入力を取得
@@ -46,7 +75,7 @@ void UPlayerCombatComponent::TickComponent(float DeltaTime, enum ELevelTick Tick
 		// デバッグ、入力方向が取れているか
 		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("Dodge Dir: %s"), *CurrentInput.ToString()));
 		
-		// 入力されtる場合は、旋回させる
+		// 入力されてる場合は、旋回させる
 		if (!CurrentInput.IsNearlyZero())
 		{
 			FRotator CurrentRotation = OwnerChar->GetActorRotation();
@@ -157,27 +186,6 @@ void UPlayerCombatComponent::StartAttackTrace()
 		break;
 	}
 	
-	//if (CurrentAttackInfo.AttackHand == EAttackHand::Right)
-	//{
-	//	ActiveWeaponMesh = RightWeaponMesh;
-	//}
-	//else if (CurrentAttackInfo.AttackHand == EAttackHand::Left)
-	//{
-	//	ActiveWeaponMesh = LeftWeaponMesh;
-	//}
-	
-	// この攻撃で使う武器のソケットを取得
-	//CurrentAttackSocket = CurrentAttackInfo.AttackTrace.AttackSocketName_1;
-	//
-	//if (!CurrentAttackSocket.IsNone() || ActiveWeaponMesh != nullptr)
-	//{
-	//	PrevLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
-	//}
-	//else
-	//{
-	//	PrevLocation = OwnerChar->GetActorLocation();
-	//}
-	
 	// リストをクリア
 	AlreadyHitActors.Empty();
 }
@@ -208,99 +216,6 @@ void UPlayerCombatComponent::TickAttackTrace()
 		TraceWeapon(LeftWeaponMesh, SocketName_2, PrevLocation_2);
 		break;
 	}
-	
-	
-	//if (!OwnerChar || !OwnerChar->GetMesh()) return;
-	//if (CurrentAttackSocket.IsNone()) return;
-	//
-	//// ソケットの今のワールド座標を取得
-	//CurrentLocation = ActiveWeaponMesh->GetSocketLocation(CurrentAttackSocket);
-	//// ソケットの今のワールド回転を取得
-	//FQuat SocketRotation = ActiveWeaponMesh->GetSocketRotation(CurrentAttackSocket).Quaternion();
-	//
-	//// データに応じてトレースの形を切り替え
-	//FCollisionShape CollisionShape;
-	//switch (CurrentAttackInfo.AttackTrace.Shape)
-	//{
-	//case ETraceShape::Sphere:
-	//	CollisionShape = FCollisionShape::MakeSphere(CurrentAttackInfo.AttackTrace.ShapeSize.X);
-	//	break;
-	//	
-	//case ETraceShape::Box:
-	//	CollisionShape = FCollisionShape::MakeBox(CurrentAttackInfo.AttackTrace.ShapeSize);
-	//	break;
-	//	
-	//case ETraceShape::Capsule:
-	//	CollisionShape = FCollisionShape::MakeCapsule(CurrentAttackInfo.AttackTrace.ShapeSize.X, CurrentAttackInfo.AttackTrace.ShapeSize.Y);
-	//	break;
-	//}
-	//
-	//// トレースの実行
-	//TArray<FHitResult> HitResults;
-	//FCollisionQueryParams QueryParams;
-	//QueryParams.AddIgnoredActor(OwnerChar);			// 自分を除外する
-	//
-	//bool bHit = GetWorld()->SweepMultiByChannel(
-	//	HitResults,
-	//	PrevLocation,
-	//	CurrentLocation,
-	//	SocketRotation, //FQuat::Identity,
-	//	ECC_Pawn,
-	//	CollisionShape,
-	//	QueryParams
-	//);
-	//
-	//// 当たり判定をデバッグ表示
-	//switch (CurrentAttackInfo.AttackTrace.Shape)
-	//{
-	//case ETraceShape::Sphere:
-	//	DrawDebugSphere(GetWorld(), CurrentLocation, 
-	//		CurrentAttackInfo.AttackTrace.ShapeSize.X, 16, 
-	//		FColor::Yellow, false, 0.0f, 0, 1.0f);
-	//	break;
-	//case ETraceShape::Box:
-	//	DrawDebugBox(GetWorld(), CurrentLocation, 
-	//		CurrentAttackInfo.AttackTrace.ShapeSize, FColor::Yellow, 
-	//		false, 0.0f, 0, 1.0f);
-	//	break;
-	//case ETraceShape::Capsule:
-	//	DrawDebugCapsule(GetWorld(), CurrentLocation, 
-	//		CurrentAttackInfo.AttackTrace.ShapeSize.Y, CurrentAttackInfo.AttackTrace.ShapeSize.X, 
-	//		SocketRotation, FColor::Yellow, false, 0.0f, 0, 1.0f);
-	//	break;
-	//}
-	//
-	//// ヒットした敵への処理
-	//if (bHit)
-	//{
-	//	for (const FHitResult& Hit : HitResults)
-	//	{
-	//		AActor* HitActor = Hit.GetActor();
-	//		// 有効なアクター、かつまだ攻撃が当たってない敵の場合
-	//		if (HitActor && !AlreadyHitActors.Contains(HitActor))
-	//		{
-	//			// 重複防止、リストに追加
-	//			AlreadyHitActors.Add(HitActor);
-	//			
-	//			if (HitActor->Implements<UDamageableInterface>())
-	//			{
-	//				IDamageableInterface::Execute_ApplyDamage(HitActor, CurrentAttackInfo.Damage, CurrentAttackInfo.StunDamage, OwnerChar, CurrentAttackInfo.HitReaction);
-	//			}
-	//			
-	//			GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, TEXT("ここが読まれてる"));
-	//			// カメラシェイクを再生
-	//			if (CurrentAttackInfo.CameraShake)
-	//			{
-	//				PlayHitCameraShake(CurrentAttackInfo.CameraShake);
-	//			}
-	//			
-	//			// ヒットストップ
-	//			ApplyHitStop(CurrentAttackInfo.HitStopTime);
-	//		}
-	//	}
-	//}
-	//// 今のフレームの位置を1フレーム前の位置に保存
-	//PrevLocation = CurrentLocation;
 }
 
 void UPlayerCombatComponent::TraceWeapon(UStaticMeshComponent* WeaponMesh, FName SocketName, FVector& PreviousLocation)
@@ -741,4 +656,96 @@ void UPlayerCombatComponent::OnDeathMontageEnded(UAnimMontage* Montage, bool bIn
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("死亡AM終了が呼ばれた"));
 	
 	OnDeathSequenceFinished.Broadcast();
+}
+
+// ----------------
+// ロックオン関連
+// ----------------
+AActor* UPlayerCombatComponent::FindLockOnTarget()
+{
+	if (!PlayerChar || !GetWorld()) return nullptr;
+	
+	TArray<FOverlapResult> OverlapResults;
+	
+	// プレイヤーの位置を中心に検索する
+	FVector SearchLocation = PlayerChar->GetActorLocation();
+	FCollisionShape SearchSphere = FCollisionShape::MakeSphere(LockOnSearchRadius);		// 検索範囲を球体にする
+	
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(PlayerChar);			// 自分を対象から除外
+	
+	bool bHit = GetWorld()->OverlapMultiByObjectType(
+		OverlapResults,
+		SearchLocation,
+		FQuat::Identity,
+		ECC_Pawn,
+		SearchSphere,
+		QueryParams
+	);
+	
+	if (!bHit) return nullptr;
+	
+	AActor* NearestTarget = nullptr;
+	float NearestDistance = FLT_MAX;		// 近い敵を検出するために、初期値を最大値にしておく
+	
+	// 検索結果を確認
+	for (const FOverlapResult& Result : OverlapResults)
+	{
+		AActor* Actor = Result.GetActor();
+		
+		// 敵以外や敵が死んでる場合は対象にしない
+		AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(Actor);
+		if (!Enemy || Enemy->IsDead()) continue;
+		
+		// プレイヤーとの距離を計算
+		float Distance = FVector::Dist(PlayerChar->GetActorLocation(), Enemy->GetActorLocation());
+		
+		// 一番近い敵を保存
+		if (Distance < NearestDistance)
+		{
+			NearestDistance = Distance;
+			NearestTarget = Enemy;
+		}
+	}
+	
+	return NearestTarget;
+}
+
+void UPlayerCombatComponent::ToggleLockOn()
+{
+	// 既にロックオン中なら解除
+	if (bIsLockedOn)
+	{
+		StopLockOn();
+		return;
+	}
+	
+	// ロックオンターゲットを検索
+	AActor* Target = FindLockOnTarget();
+	
+	// ターゲットが見つからない場合は、何もしない
+	if (!Target) return;
+	
+	// ロックオン開始
+	StartLockOn(Target);
+}
+
+void UPlayerCombatComponent::StartLockOn(AActor* Target)
+{
+	if (!Target) return;
+	
+	LockOnTarget = Target;
+	bIsLockedOn = true;
+	
+	// デバログ
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン開始！"));
+}
+
+void UPlayerCombatComponent::StopLockOn()
+{
+	LockOnTarget.Reset();
+	bIsLockedOn = false;
+	
+	// デバログ
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン解除！"));
 }

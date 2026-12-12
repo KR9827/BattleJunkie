@@ -21,7 +21,6 @@ public class BattleJunkie : ModuleRules
 			"Slate",
 			"AnimGraphRuntime",
 			"MotionWarping",
-			"UMG",
 			"SlateCore",
 		});
 
