@@ -35,6 +35,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "State")
 	void ChangePlayerState(EPlayerState NewState);
 	
+	// ロックオンしてる時の処理
+	void UpdateLockOnCamera(AActor* Target, float DeltaTime);
+	
 	// 死亡した姿勢を保存するために通知する関数
 	void DeathPoseCaptured();
 	// デリゲート
@@ -59,6 +62,7 @@ protected:
     void OnDodge();
     void OnLightAttack();
 	void OnHeavyAttack();
+	void OnLockOn();
 	
 	// 死亡時の処理
 	UFUNCTION()
@@ -105,6 +109,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	UInputAction* HeavyAttackAction;										// 強攻撃IA
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	UInputAction* LockOnAction;												// ロックオンIA
 	
 	// 移動の入力方向を保持する変数
 	FVector MoveInput;	

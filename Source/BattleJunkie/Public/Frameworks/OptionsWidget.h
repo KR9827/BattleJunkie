@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Types/SlateEnums.h"
 #include "OptionsWidget.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnOptionsClosed);

@@ -50,6 +50,16 @@ public:
 	// 回避
 	void PerformDodge();
 	
+	/* ロックオン関連の処理 */
+	// ロックオン切り替え
+	void ToggleLockOn();
+	
+	// ロックオン開始
+	void StartLockOn(AActor* Target);
+	
+	// ロックオン解除
+	void StopLockOn();
+	
 	/** AN、ANSから呼ばれる関数 */
 	// コンボの受け付け期間にANSから呼ばれる関数
 	UFUNCTION(BlueprintCallable, Category = "Combo")
@@ -63,10 +73,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dodge")
 	void SetCanDodgeCancel(bool bEnable) { bCanDodgeCancel = bEnable;};
 	
-	// 攻撃中の浮いてる時にANSから呼ばれる関数
-	//UFUNCTION(BlueprintCallable, Category = "Attack")
-	//void SetAttackFlyingMode(bool bEnable);
-	
 	// ドッジが終わったタイミングで呼ばれる関数
 	UFUNCTION(BlueprintCallable, Category = "Dodge")
 	void OnDodgeEnd();
@@ -77,8 +83,9 @@ public:
 	FOnDeathSequenceFinished OnDeathSequenceFinished;
 	
 	/* ゲッター関数 */
-	FORCEINLINE bool IsPostRigid() { return bIsPostRigid; }
-	FORCEINLINE bool IsDodgeInvincible() { return bDodgeInvincible; }
+	FORCEINLINE bool IsPostRigid() const { return bIsPostRigid; }
+	FORCEINLINE bool IsDodgeInvincible() const { return bDodgeInvincible; }
+	FORCEINLINE bool IsLockedOn() const { return bIsLockedOn; }
 	
 	/* セッター関数 */
 	FORCEINLINE void SetDodgeInvincible(bool bEnable) { bDodgeInvincible = bEnable; }
@@ -168,6 +175,18 @@ private:
 	
 	// ドッジキャンセル時の処理
 	void CancelDodge();
+	
+	// ロックオンターゲットを検索
+	AActor* FindLockOnTarget();
+	
+	// ロックオンターゲット
+	UPROPERTY()
+	TWeakObjectPtr<AActor> LockOnTarget;
+	// ロックオン中かのフラグ
+	bool bIsLockedOn = false;
+	// ロックオンターゲットの検索範囲
+	UPROPERTY(EditAnywhere, Category = "LockOn")
+	float LockOnSearchRadius = 2000.0f;
 	
 	// アニメーションが終わって硬直中かのフラグ
 	bool bIsPostRigid = false;

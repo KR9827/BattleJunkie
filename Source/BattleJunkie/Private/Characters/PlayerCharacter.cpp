@@ -103,6 +103,12 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 		{
 			EnhancedInputComponent->BindAction(HeavyAttackAction, ETriggerEvent::Started, this, &APlayerCharacter::OnHeavyAttack);
 		}
+		
+		// ロックオンが押された瞬間にOnLockOnを呼ぶ
+		if (LockOnAction)
+		{
+			EnhancedInputComponent->BindAction(LockOnAction, ETriggerEvent::Started, this, &APlayerCharacter::OnLockOn);
+		}
 	}
 }
 
@@ -139,6 +145,9 @@ void APlayerCharacter::Move(const FInputActionValue& Value)
 
 void APlayerCharacter::Look(const FInputActionValue& Value)
 {
+	// ロックオン中はカメラ操作を受け付けない
+	if (PlayerCombatComponent && PlayerCombatComponent->IsLockedOn()) return;
+	
 	// マウスの移動量を受け取る
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 	
@@ -155,6 +164,35 @@ void APlayerCharacter::Look(const FInputActionValue& Value)
 		AddControllerYawInput(LookAxisVector.X * Scale);
 		AddControllerPitchInput(LookAxisVector.Y * -Scale);
 	}
+}
+
+void APlayerCharacter::UpdateLockOnCamera(AActor* Target, float DeltaTime)
+{
+	if (!Target || !Controller || !FollowCamera) return;
+	
+	// 敵の注視位置(一旦オフセットを直書き)
+	FVector TargetLocation = Target->GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
+	
+	// カメラ位置
+	FVector CameraLocation = FollowCamera->GetComponentLocation();
+	
+	// 敵を見るための回転
+	FRotator TargetRotation = (TargetLocation - CameraLocation).Rotation();
+	TargetRotation.Roll = 0.0f;													// Rollは使用しない
+	
+	// 今のカメラ回転
+	FRotator CurrentRotation = Controller->GetControlRotation();
+	
+	// 滑らかに補間
+	FRotator NewRotation = FMath::RInterpTo(
+		CurrentRotation,
+		TargetRotation,
+		DeltaTime,
+		5.0f
+	);
+	
+	// 反映する
+	Controller->SetControlRotation(NewRotation);
 }
 
 void APlayerCharacter::OnDodge()
@@ -178,6 +216,14 @@ void APlayerCharacter::OnHeavyAttack()
 	if (PlayerCombatComponent)
 	{
 		PlayerCombatComponent->PerformHeavyAttack();
+	}
+}
+
+void APlayerCharacter::OnLockOn()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->ToggleLockOn();
 	}
 }
 
