@@ -14,6 +14,8 @@
 // 前方宣言
 class APlayerCharacter;
 
+// ロックオンボタンを押した時に通知するデリゲート
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnLockOnChanged, bool);
 // 死亡AM終了を通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnDeathSequenceFinished);
 
@@ -53,12 +55,12 @@ public:
 	/* ロックオン関連の処理 */
 	// ロックオン切り替え
 	void ToggleLockOn();
-	
 	// ロックオン開始
 	void StartLockOn(AActor* Target);
-	
 	// ロックオン解除
 	void StopLockOn();
+	// デリゲート
+	FOnLockOnChanged OnLockOnChanged;
 	
 	/** AN、ANSから呼ばれる関数 */
 	// コンボの受け付け期間にANSから呼ばれる関数
@@ -86,6 +88,7 @@ public:
 	FORCEINLINE bool IsPostRigid() const { return bIsPostRigid; }
 	FORCEINLINE bool IsDodgeInvincible() const { return bDodgeInvincible; }
 	FORCEINLINE bool IsLockedOn() const { return bIsLockedOn; }
+	FORCEINLINE AActor* GetLockOnTarget() const { return LockOnTarget.Get(); }
 	
 	/* セッター関数 */
 	FORCEINLINE void SetDodgeInvincible(bool bEnable) { bDodgeInvincible = bEnable; }

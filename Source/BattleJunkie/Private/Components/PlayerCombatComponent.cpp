@@ -737,6 +737,9 @@ void UPlayerCombatComponent::StartLockOn(AActor* Target)
 	LockOnTarget = Target;
 	bIsLockedOn = true;
 	
+	// 通知する
+	OnLockOnChanged.Broadcast(true);
+	
 	// デバログ
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン開始！"));
 }
@@ -745,6 +748,9 @@ void UPlayerCombatComponent::StopLockOn()
 {
 	LockOnTarget.Reset();
 	bIsLockedOn = false;
+	
+	// 通知する
+	OnLockOnChanged.Broadcast(false);
 	
 	// デバログ
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン解除！"));

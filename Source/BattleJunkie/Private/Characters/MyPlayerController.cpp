@@ -3,12 +3,30 @@
 #include "EnhancedInputComponent.h"
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Characters/BaseCharacter.h"
 #include "Characters/EnemyBossCharacter.h"
+#include "Characters/PlayerCharacter.h"
+#include "Components/PlayerCombatComponent.h"
 #include "Frameworks/BattleGameMode.h"
 #include "Frameworks/BattleMenuWidget.h"
 #include "Frameworks/GameHUDWidget.h"
 #include "Kismet/GameplayStatics.h"
+
+AMyPlayerController::AMyPlayerController()
+{
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void AMyPlayerController::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	
+	if (PlayerCombatComponent && PlayerCombatComponent->IsLockedOn())
+	{
+		UpdateLockOnWidgetPosition();
+	}
+}
 
 void AMyPlayerController::BeginPlay()
 {
@@ -45,6 +63,7 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 	
 	CachedPawn = InPawn;
 	
+	
 	ABattleGameMode* BattleGameMode = Cast<ABattleGameMode>(UGameplayStatics::GetGameMode(GetWorld()));
 	
 	// HUDを1回だけ作る
@@ -54,7 +73,7 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 		
 		if (HUDWidget)
 		{
-			HUDWidget->AddToViewport();
+			HUDWidget->AddToViewport(10);
 		}
 		
 		// デリゲートに登録
@@ -72,6 +91,30 @@ void AMyPlayerController::OnPossess(APawn* InPawn)
 			HUDWidget->BindToGameMode(BattleGameMode);
 		}
 	}
+	
+	// デリゲートに登録
+	APlayerCharacter* PlayerChar = Cast<APlayerCharacter>(InPawn);
+	if (PlayerChar)
+	{
+		PlayerCombatComponent = Cast<UPlayerCombatComponent>(PlayerChar->GetCombatComponent());
+		if (PlayerCombatComponent)
+		{
+			PlayerCombatComponent->OnLockOnChanged.AddUObject(this, &AMyPlayerController::HandleLockOnChanged);
+		}
+	}
+	
+	// ロックオンWidgetの生成
+	if (!LockOnWidget && LockOnWidgetClass)
+	{
+		LockOnWidget = CreateWidget<UUserWidget>(this, LockOnWidgetClass);
+		
+		if (LockOnWidget)
+		{
+			LockOnWidget->AddToViewport(9);
+			LockOnWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));		// Alignmentを中心にする
+			LockOnWidget->SetVisibility(ESlateVisibility::Collapsed);				// 非表示
+		}
+	}
 }
 
 void AMyPlayerController::HandleBattleStarted()
@@ -79,9 +122,9 @@ void AMyPlayerController::HandleBattleStarted()
 	// プレイヤー情報をセット
 	if (HUDWidget)
 	{
-		if (ABaseCharacter* PlayerCharacter = Cast<ABaseCharacter>(CachedPawn.Get()))
+		if (ABaseCharacter* PlayerChar = Cast<ABaseCharacter>(CachedPawn.Get()))
 		{			
-			HUDWidget->SetPlayerCharacter(PlayerCharacter);
+			HUDWidget->SetPlayerCharacter(PlayerChar);
 		}
 	}
 	
@@ -106,6 +149,51 @@ void AMyPlayerController::SetupInputComponent()
 	{
 		EIC->BindAction(PauseAction, ETriggerEvent::Started, this, &AMyPlayerController::OnPausePressed);
 	}
+}
+
+void AMyPlayerController::HandleLockOnChanged(bool bIsLockedOn)
+{
+	if (!LockOnWidget) return;
+	
+	LockOnWidget->SetVisibility(bIsLockedOn ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+}
+
+void AMyPlayerController::UpdateLockOnWidgetPosition()
+{
+	if (!PlayerCombatComponent || !LockOnWidget) return;
+	
+	AEnemyCharacter* Enemy = Cast<AEnemyCharacter>(PlayerCombatComponent->GetLockOnTarget());
+	if (!Enemy)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("PlayerCombatComponentからロックオンターゲットのポインタを取得できてない"));
+		return;
+	}
+	
+	// 表示位置のワールド座標を取得
+	USkeletalMeshComponent* Mesh = Enemy->GetMesh();
+	if (!Mesh)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("ターゲットのmeshを取得できてない"));
+		return;
+	}	
+	FVector WorldLocation = Mesh->GetSocketLocation(TEXT("LockOnSocket"));
+	GEngine->AddOnScreenDebugMessage(-1, 0.0f, FColor::Green, FString::Printf(TEXT("LockOnSocketの座標(x, y, z)：(%0.1f, %0.1f, %0.1f)"), WorldLocation.X, WorldLocation.Y, WorldLocation.Z));
+	
+	// 表示するスクリーン座標
+	FVector2D ScreenPosition;
+	
+	// ワールド座標からスクリーン座標に変換
+	UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(
+		this,
+		WorldLocation,
+		ScreenPosition,
+		false
+	);
+	
+	GEngine->AddOnScreenDebugMessage(-1, 0.0f, FColor::Green, FString::Printf(TEXT("ロックオンの座標(x, y)：(%0.1f, %0.1f)"), ScreenPosition.X, ScreenPosition.Y));
+	
+	// 表示位置を渡す
+	LockOnWidget->SetPositionInViewport(ScreenPosition, false);
 }
 
 void AMyPlayerController::OnPausePressed()
