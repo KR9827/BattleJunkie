@@ -11,7 +11,6 @@ class UInputMappingContext;
 class UGameHUDWidget;
 class UBattleMenuWidget;
 class UInputAction;
-class UPlayerCombatComponent;
 
 /**
  * 
@@ -22,19 +21,12 @@ class BATTLEJUNKIE_API AMyPlayerController : public APlayerController
 	GENERATED_BODY()
 	
 public:
-	AMyPlayerController();
 	void ClosePauseMenu();
 	
 protected:
-	virtual void Tick(float DeltaSeconds) override;
 	virtual void BeginPlay() override;	
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void SetupInputComponent() override;
-	
-	// ロックオンの通知で呼ばれる関数
-	void HandleLockOnChanged(bool bIsLockedOn);
-	// ロックオンUIの位置を更新する関数
-	void UpdateLockOnWidgetPosition();
 	
 	// ポーズを押した時の処理
 	void OnPausePressed();
@@ -47,12 +39,6 @@ protected:
 	// 戦闘開始時にHPバーとスタン値バーを表示する関数
 	void HandleBattleStarted();
 	
-	/* キャッシュ用 */
-	UPROPERTY()
-	TWeakObjectPtr<AActor> CachedPawn;
-	UPROPERTY()
-	TObjectPtr<UPlayerCombatComponent> PlayerCombatComponent;
-	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	UInputMappingContext* DefaultMappingContext;
 	
@@ -62,11 +48,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UGameHUDWidget> HUDWidget;
 	
-	// ロックオンUI
-	UPROPERTY(EditAnywhere, Category = "UI|LockOn")
-	TSubclassOf<UUserWidget> LockOnWidgetClass;
-	UPROPERTY()
-	TObjectPtr<UUserWidget> LockOnWidget;
+	TWeakObjectPtr<AActor> CachedPawn;
 	
 	UPROPERTY(EditAnywhere, Category = "UI")
 	TSubclassOf<UBattleMenuWidget> PauseMenuClass;
