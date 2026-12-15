@@ -13,7 +13,6 @@ void UTitleWidget::NativeConstruct()
 	// 各ボタンをクリックした時の処理
 	if (StartButton) StartButton->OnClicked.AddDynamic(this, &UTitleWidget::OnStartClicked);
 	if (OptionsButton) OptionsButton->OnClicked.AddDynamic(this, &UTitleWidget::OnOptionsClicked);
-	
 	if (QuitButton) QuitButton->OnClicked.AddDynamic(this, &UTitleWidget::OnQuitClicked);
 }
 

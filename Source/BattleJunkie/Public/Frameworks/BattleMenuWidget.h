@@ -8,6 +8,7 @@
 
 class UButton;
 class UTextBlock;
+class UOptionsWidget;
 
 /**
  * 
@@ -32,6 +33,9 @@ protected:
 	// リトライボタン
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UButton> RetryButton;
+	// オプション画面を開くボタン
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> OptionsButton;
 	// タイトル戻るボタン
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UButton> TitleButton;
@@ -39,10 +43,23 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TimeText;
 	
+	// オプションのクラス
+	UPROPERTY(EditAnywhere, Category = "Options")
+	TSubclassOf<UOptionsWidget> OptionsWidgetClass;
+	
+	// オプション画面のwidget
+	UPROPERTY()
+	TObjectPtr<UOptionsWidget> OptionsWidget;
+	
 	UFUNCTION()
 	void OnResumeClicked();
 	UFUNCTION()
 	void OnRetryClicked();
 	UFUNCTION()
+	void OnOptionsClicked();
+	UFUNCTION()
 	void OnTitleClicked();
+	
+	// オプション画面を閉じる通知来た時に呼ばれる処理
+	void HandleOptionsClosed();
 };
