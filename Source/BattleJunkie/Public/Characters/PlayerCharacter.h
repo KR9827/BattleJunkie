@@ -59,6 +59,8 @@ protected:
 	/** キーが押された時に実行される関数 */
     void Move(const FInputActionValue& Value);
     void Look(const FInputActionValue& Value);
+	void OnGuardStarted();
+	void OnGuardReleased();
     void OnDodge();
     void OnLightAttack();
 	void OnHeavyAttack();
@@ -100,6 +102,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	UInputAction* LookAction;												// カメラ移動IA
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	UInputAction* GuardAction;												// ガードIA
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
     UInputAction* DodgeAction;												// 回避IA

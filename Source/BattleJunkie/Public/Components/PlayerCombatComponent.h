@@ -8,12 +8,15 @@
 #include "DataAsset/PlayerDeathDataAsset.h"
 #include "DataAsset/PlayerDodgeDataAsset.h"
 #include "DataAsset/PlayerHitReactDataAsset.h"
+#include "DataAsset/PlayerGuardDataAsset.h"
 #include "Enum/PlayerTypes.h"
 #include "PlayerCombatComponent.generated.h"
 
 // 前方宣言
 class APlayerCharacter;
 
+// ロックオンボタンを押した時に通知するデリゲート
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnLockOnChanged, bool);
 // 死亡AM終了を通知するデリゲート
 DECLARE_MULTICAST_DELEGATE(FOnDeathSequenceFinished);
 
@@ -47,8 +50,13 @@ public:
 	void PerformLightAttack();
 	// 強攻撃
 	void PerformHeavyAttack();
+	// ガード
+	void PerformGuard();
 	// 回避
 	void PerformDodge();
+	
+	// ガード終わりの処理
+	void ReleaseGuard();
 	
 	/* ロックオン関連の処理 */
 	// ロックオン切り替え
@@ -59,6 +67,9 @@ public:
 	
 	// ロックオン解除
 	void StopLockOn();
+	
+	// デリゲート
+	FOnLockOnChanged OnLockOnChanged;
 	
 	/** AN、ANSから呼ばれる関数 */
 	// コンボの受け付け期間にANSから呼ばれる関数
@@ -86,6 +97,7 @@ public:
 	FORCEINLINE bool IsPostRigid() const { return bIsPostRigid; }
 	FORCEINLINE bool IsDodgeInvincible() const { return bDodgeInvincible; }
 	FORCEINLINE bool IsLockedOn() const { return bIsLockedOn; }
+	FORCEINLINE AActor* GetLockOnTarget() const { return LockOnTarget.Get(); }
 	
 	/* セッター関数 */
 	FORCEINLINE void SetDodgeInvincible(bool bEnable) { bDodgeInvincible = bEnable; }
@@ -105,7 +117,7 @@ protected:
 	// 攻撃がヒットしたら呼ぶヒットストップ関数
 	void ApplyHitStop(float HitStopTime);
 	
-	// 
+	
 	void TraceWeapon(UStaticMeshComponent* WeaponMesh, FName SocketName, FVector& PreviousLocation);
 	// 仮：もう一つソケットが必要な時の保持
 	FVector PrevLocation_2 = FVector::ZeroVector;
@@ -127,19 +139,23 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Dodge")
 	bool bCanDodgeCancel = false;										// ドッジで回避キャンセルできるか判断するフラグ
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dodge")
-	TObjectPtr<UPlayerDodgeDataAsset> DodgeDataAsset;					// ドッジのAMが入ったDA
-	
 	UPROPERTY()
 	EDodgeDirection DodgeType = EDodgeDirection::Forward;				// ドッジの方向
 	
-	/* 被弾時に関する変数 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HitReact")
-	TObjectPtr<UPlayerHitReactDataAsset> HitReactDataAsset;				// 被弾時のAMが入ったDA
+	/* 各AMが入ったDA */
+	// ガード
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|Guard")
+	TObjectPtr<UPlayerGuardDataAsset> GuardDataAsset;
+	// ドッジ
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|Dodge")
+	TObjectPtr<UPlayerDodgeDataAsset> DodgeDataAsset;
+	// 被弾時
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|HitReact")
+	TObjectPtr<UPlayerHitReactDataAsset> HitReactDataAsset;
+	// 死亡
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|Death")
+	TObjectPtr<UPlayerDeathDataAsset> DeathDataAsset;
 	
-	/* 死亡時に関する変数 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Death")
-	TObjectPtr<UPlayerDeathDataAsset> DeathDataAsset;					// 死亡時のAMが入ったDA
 	
 	// dodge中に無敵時間になるフラグ
 	UPROPERTY(BlueprintReadOnly, Category = "Dodge|Invincible")

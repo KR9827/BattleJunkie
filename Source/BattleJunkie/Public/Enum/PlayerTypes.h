@@ -8,6 +8,7 @@ enum class EPlayerState : uint8							// プレイヤーの状態
 {
 	Idle			UMETA(DisplayName = "Idle"),
 	Attacking		UMETA(DisplayName = "Attacking"),
+	Guarding		UMETA(DisplayName = "Guarding"),
 	Dodging			UMETA(DisplayName = "Dodging"),
 	PostRigid		UMETA(DisplayName = "PostRigid"),
 	TakeHit			UMETA(DisplayName = "TakeHit"),
