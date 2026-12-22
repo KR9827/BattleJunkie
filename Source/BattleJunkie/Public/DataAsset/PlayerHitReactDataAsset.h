@@ -34,5 +34,4 @@ class UPlayerHitReactDataAsset : public UDataAsset
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HitReact")
 	FHitReactInfo HitReactInfo;
-	
 };

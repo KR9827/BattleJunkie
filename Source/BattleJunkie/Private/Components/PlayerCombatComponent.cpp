@@ -448,6 +448,40 @@ void UPlayerCombatComponent::PerformHeavyAttack()
 	}
 }
 
+void UPlayerCombatComponent::PerformGuard()
+{
+	if (!PlayerChar || !GuardDataAsset) return;
+	
+	UAnimInstance* AnimInstance = PlayerChar->GetMesh() ? PlayerChar->GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return;
+	
+	// 状態がIdle（止まってる/移動してる）の時以外はガード出来ない
+	if (PlayerChar->GetCurrentPlayerState() != EPlayerState::Idle) return;
+	
+	// 状態をガードにする
+	PlayerChar->ChangePlayerState(EPlayerState::Guarding);
+	
+	// ガード始めのアニメーションを再生
+	if (UAnimMontage* Start = GuardDataAsset->GuardInfo.GuardStartMontage)
+	{
+		PlayerChar->PlayAnimMontage(Start);
+	}
+}
+
+void UPlayerCombatComponent::ReleaseGuard()
+{
+	if (!PlayerChar || PlayerChar->GetCurrentPlayerState() != EPlayerState::Guarding) return;
+	
+	// 状態を戻す
+	PlayerChar->ChangePlayerState(EPlayerState::Idle);
+	
+	// ガード終了のアニメーションを再生する
+	if (UAnimMontage* End = GuardDataAsset->GuardInfo.GuardEndMontage)
+	{
+		PlayerChar->PlayAnimMontage(End);
+	}
+}
+
 void UPlayerCombatComponent::PerformDodge()
 {
 	if (!OwnerChar || !PlayerChar) return;
@@ -737,6 +771,9 @@ void UPlayerCombatComponent::StartLockOn(AActor* Target)
 	LockOnTarget = Target;
 	bIsLockedOn = true;
 	
+	// 通知する
+	OnLockOnChanged.Broadcast(true);
+	
 	// デバログ
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン開始！"));
 }
@@ -745,6 +782,9 @@ void UPlayerCombatComponent::StopLockOn()
 {
 	LockOnTarget.Reset();
 	bIsLockedOn = false;
+	
+	// 通知する
+	OnLockOnChanged.Broadcast(false);
 	
 	// デバログ
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("ロックオン解除！"));

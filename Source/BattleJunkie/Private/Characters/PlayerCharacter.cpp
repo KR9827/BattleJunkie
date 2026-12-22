@@ -86,6 +86,18 @@ void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 			EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APlayerCharacter::Look);
 		}
 		
+		// ガードが押された瞬間にOnGuardStartedを呼ぶ
+		if (GuardAction)
+		{
+			EnhancedInputComponent->BindAction(GuardAction, ETriggerEvent::Started, this, &APlayerCharacter::OnGuardStarted);
+		}
+		
+		// ガードが離された瞬間にOnGuardReleasedを呼ぶ
+		if (GuardAction)
+		{
+			EnhancedInputComponent->BindAction(GuardAction, ETriggerEvent::Completed, this, &APlayerCharacter::OnGuardReleased);
+		}
+		
 		// ドッジが押された瞬間にOnDodgeを呼ぶ
 		if (DodgeAction)
 		{
@@ -193,6 +205,22 @@ void APlayerCharacter::UpdateLockOnCamera(AActor* Target, float DeltaTime)
 	
 	// 反映する
 	Controller->SetControlRotation(NewRotation);
+}
+
+void APlayerCharacter::OnGuardStarted()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->PerformGuard();
+	}
+}
+
+void APlayerCharacter::OnGuardReleased()
+{
+	if (PlayerCombatComponent)
+	{
+		PlayerCombatComponent->ReleaseGuard();
+	}
 }
 
 void APlayerCharacter::OnDodge()
