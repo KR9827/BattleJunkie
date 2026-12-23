@@ -64,7 +64,31 @@ void APlayerCharacter::ChangePlayerState(EPlayerState NewState)
 	
 	CurrentPlayerState = NewState;
 	
+	// 移動速度や向き反映
+	ApplyMovementByState(NewState);
+	
 	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, FString::Printf(TEXT("Player State Change：%s"), *UEnum::GetValueAsString(NewState)));
+}
+
+void APlayerCharacter::ApplyMovementByState(EPlayerState NewState)
+{
+	switch (NewState)
+	{
+	case EPlayerState::Idle:
+		GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
+		GetCharacterMovement()->bOrientRotationToMovement = true;		// 移動方向を向く
+		bUseControllerRotationYaw = false;
+		break;
+		
+	case EPlayerState::Guarding:
+		GetCharacterMovement()->MaxWalkSpeed = GuardSpeed;
+		GetCharacterMovement()->bOrientRotationToMovement = false;		// 移動方向を向かない
+		bUseControllerRotationYaw = true;
+		break;
+		
+	default:
+		break;
+	}
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -145,8 +169,8 @@ void APlayerCharacter::Move(const FInputActionValue& Value)
 		MoveInput.Z = 0.0f;
 		MoveInput.Normalize();
 		
-		// Idle状態以外は動かない
-    	if (CurrentPlayerState != EPlayerState::Idle) return;
+		// Idle状態もしくはGuard状態以外は動かない
+    	if (CurrentPlayerState != EPlayerState::Idle && CurrentPlayerState != EPlayerState::Guarding) return;
 		
 		// キャラの移動
 		AddMovementInput(ForwardDirection, MovementVector.Y);

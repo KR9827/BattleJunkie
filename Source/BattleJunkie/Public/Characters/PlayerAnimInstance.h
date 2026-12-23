@@ -21,7 +21,10 @@ protected:
 	/* ABP側で読み取り専用として使える変数 */
 	// 動くべきか判断するフラグ
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
-	bool bShouldMove = false;		
+	bool bShouldMove = false;	
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Guard")
+	bool bIsGuard = false;
 	
 	// ドッジする方向
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
