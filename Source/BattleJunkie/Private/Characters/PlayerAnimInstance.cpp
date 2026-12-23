@@ -1,7 +1,4 @@
 #include "Characters/PlayerAnimInstance.h"
-
-#include <gsl/pointers>
-
 #include "KismetAnimationLibrary.h"
 #include "Characters/PlayerCharacter.h"
 #include "GameFramework/Character.h"
@@ -55,6 +52,17 @@ void UPlayerAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		Direction = RawDirection;
 	}
+	
+	// plyaerを取得
+	APlayerCharacter* PlayerChar = Cast<APlayerCharacter>(OwnerCharacter);
+	if (!PlayerChar)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 0.0f, FColor::Red, TEXT("PlayerAnimInstanceで、Playerを取得出来てない"));
+		return;
+	}
+	
+	// プレイヤーの状態がガード中かどうかをチェック
+	bIsGuard = (PlayerChar->GetCurrentPlayerState() == EPlayerState::Guarding);
 }
 
 void UPlayerAnimInstance::HandleDeathPoseCaptured()

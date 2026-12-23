@@ -72,6 +72,9 @@ protected:
 	// 死亡AM終了を受け取った時の処理
 	void OnDeathMontageFinished();
 	
+	// 状態によって速度を変更する
+	void ApplyMovementByState(EPlayerState NewState);
+	
 	/* コンポーネント */
 	// MotionWarping
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MotionWarp")
@@ -120,4 +123,10 @@ protected:
 	
 	// 移動の入力方向を保持する変数
 	FVector MoveInput;	
+	
+	/* 各移動速度 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speed|Run")
+	float RunSpeed = 400.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speed|Guard")
+	float GuardSpeed = 100.0f;
 };

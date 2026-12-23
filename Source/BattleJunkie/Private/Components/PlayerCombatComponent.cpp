@@ -450,7 +450,7 @@ void UPlayerCombatComponent::PerformHeavyAttack()
 
 void UPlayerCombatComponent::PerformGuard()
 {
-	if (!PlayerChar || !GuardDataAsset) return;
+	if (!PlayerChar) return;
 	
 	UAnimInstance* AnimInstance = PlayerChar->GetMesh() ? PlayerChar->GetMesh()->GetAnimInstance() : nullptr;
 	if (!AnimInstance) return;
@@ -462,10 +462,10 @@ void UPlayerCombatComponent::PerformGuard()
 	PlayerChar->ChangePlayerState(EPlayerState::Guarding);
 	
 	// ガード始めのアニメーションを再生
-	if (UAnimMontage* Start = GuardDataAsset->GuardInfo.GuardStartMontage)
-	{
-		PlayerChar->PlayAnimMontage(Start);
-	}
+	//if (UAnimMontage* Start = GuardDataAsset->GuardInfo.GuardStartMontage)
+	//{
+	//	PlayerChar->PlayAnimMontage(Start);
+	//}
 }
 
 void UPlayerCombatComponent::ReleaseGuard()
@@ -476,10 +476,10 @@ void UPlayerCombatComponent::ReleaseGuard()
 	PlayerChar->ChangePlayerState(EPlayerState::Idle);
 	
 	// ガード終了のアニメーションを再生する
-	if (UAnimMontage* End = GuardDataAsset->GuardInfo.GuardEndMontage)
-	{
-		PlayerChar->PlayAnimMontage(End);
-	}
+	//if (UAnimMontage* End = GuardDataAsset->GuardInfo.GuardEndMontage)
+	//{
+	//	PlayerChar->PlayAnimMontage(End);
+	//}
 }
 
 void UPlayerCombatComponent::PerformDodge()

@@ -143,9 +143,6 @@ protected:
 	EDodgeDirection DodgeType = EDodgeDirection::Forward;				// ドッジの方向
 	
 	/* 各AMが入ったDA */
-	// ガード
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|Guard")
-	TObjectPtr<UPlayerGuardDataAsset> GuardDataAsset;
 	// ドッジ
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DA|Dodge")
 	TObjectPtr<UPlayerDodgeDataAsset> DodgeDataAsset;
