@@ -1,7 +1,18 @@
 # BattleJunkie
 ## タイムアタック3Dアクション
 
-// ここに動画/画像を入れる
+<table border="0">
+  <tr>
+    <td align="center" width="50%">
+      <b>連続攻撃</b><br>
+      <img src="gif/ComboAttack.gif" alt="連続攻撃" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <b>スタン状態</b><br>
+      <img src="gif/Golem_stun.gif" alt="スタン状態" width="100%">
+    </td>
+  </tr>
+</table>
 
 ## 作品概要
 - **開発環境**：C++ / Unreal Engine 5
